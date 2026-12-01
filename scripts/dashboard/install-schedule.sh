@@ -24,17 +24,28 @@ for n in "$hour" "$minute" "$interval"; do case "$n" in ''|*[!0-9]*) usage ;; es
 [ "$hour" -le 23 ] && [ "$minute" -le 59 ] && [ "$interval" -ge 60 ] || usage
 
 log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/projects-dashboard"
-path="$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+path="$HOME/.local/bin:$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
+# Exact-string substitution via awk index(): immune to & and delimiter chars in values.
+# Values are XML-escaped (&, <, >) so the plist stays well-formed.
 render() {
-  sed -e "s|@REFRESH_SH@|$here/refresh.sh|g" \
-      -e "s|@SINK@|$sink|g" \
-      -e "s|@PATH@|$path|g" \
-      -e "s|@HOUR@|$hour|g" \
-      -e "s|@MINUTE@|$minute|g" \
-      -e "s|@INTERVAL@|$interval|g" \
-      -e "s|@LOG_DIR@|$log_dir|g" \
-      "$here/$label.plist"
+  R_REFRESH_SH="$here/refresh.sh" R_SINK="$sink" R_PATH="$path" R_HOUR="$hour" \
+  R_MINUTE="$minute" R_INTERVAL="$interval" R_LOG_DIR="$log_dir" \
+  awk '
+    function esc(v) { gsub(/&/, "\\&amp;", v); gsub(/</, "\\&lt;", v); gsub(/>/, "\\&gt;", v); return v }
+    function sub_all(line, tok, val,   out, i) {
+      out = ""
+      while ((i = index(line, tok)) > 0) { out = out substr(line, 1, i - 1) val; line = substr(line, i + length(tok)) }
+      return out line
+    }
+    BEGIN {
+      t["@REFRESH_SH@"] = esc(ENVIRON["R_REFRESH_SH"]); t["@SINK@"] = esc(ENVIRON["R_SINK"])
+      t["@PATH@"] = esc(ENVIRON["R_PATH"]); t["@HOUR@"] = ENVIRON["R_HOUR"]
+      t["@MINUTE@"] = ENVIRON["R_MINUTE"]; t["@INTERVAL@"] = ENVIRON["R_INTERVAL"]
+      t["@LOG_DIR@"] = esc(ENVIRON["R_LOG_DIR"])
+    }
+    { for (k in t) $0 = sub_all($0, k, t[k]); print }
+  ' "$here/$label.plist"
 }
 
 if [ "$dry" = 1 ]; then render; exit 0; fi

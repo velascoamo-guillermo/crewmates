@@ -53,8 +53,8 @@ rm ~/Library/LaunchAgents/com.guille.projects-dashboard.plist
 ## Caveats
 
 - The Mac must be awake for a scheduled run; launchd does not run jobs while asleep
-  (missed calendar runs fire on wake). The last published page stays available regardless.
-- launchd uses a fixed `PATH` (`~/.bun/bin`, Homebrew, system dirs). Edit the installer if `gh`, `bun`, `jq` or `claude` live elsewhere.
+  (a missed morning `StartCalendarInterval` run fires on wake, but `StartInterval` runs are skipped while the Mac sleeps). The last published page stays available regardless.
+- launchd uses a fixed `PATH` (`~/.local/bin`, `~/.bun/bin`, Homebrew, system dirs). `~/.local/bin` is the default Claude Code install location and must be on the agent's PATH, otherwise `claude` does not resolve and scheduled runs get no recommendations. Edit the installer if `gh`, `bun`, `jq` or `claude` live elsewhere.
 
 ## Tests
 
