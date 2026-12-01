@@ -1,0 +1,9 @@
+[
+  {"number":1,"title":"conflicting branch","isDraft":false,"reviewDecision":"APPROVED","mergeable":"CONFLICTING","statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"}]},
+  {"number":2,"title":"changes requested","isDraft":false,"reviewDecision":"CHANGES_REQUESTED","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"}]},
+  {"number":3,"title":"approved and green","isDraft":false,"reviewDecision":"APPROVED","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"}]},
+  {"number":4,"title":"awaiting review, green","isDraft":false,"reviewDecision":"REVIEW_REQUIRED","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"}]},
+  {"number":5,"title":"checks still running","isDraft":false,"reviewDecision":"APPROVED","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"},{"status":"IN_PROGRESS","conclusion":""}]},
+  {"number":6,"title":"ci failing","isDraft":true,"reviewDecision":"","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"FAILURE"}]},
+  {"number":33,"title":"no ci, no review decision","isDraft":false,"reviewDecision":"","mergeable":"MERGEABLE","statusCheckRollup":[]}
+]
