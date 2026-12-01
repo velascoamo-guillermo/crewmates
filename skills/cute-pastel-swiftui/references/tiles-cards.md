@@ -59,20 +59,25 @@ reserved for the FAB.
 `Palette.accent`: a card-sized accent fill is 30–60 % of the visible surface on
 its own and forces body text onto a colour that clears only 3:1.
 
-## `pastelRow(_:)`
+## `surfaceRow()`
 
-A `List` row is a flat card too: radius 16, no separator, 10 pt between rows
-(the spacing comes from `flatListStyle()` — see `canvas.md`).
+A `List` row is a **native row**, not a card. No per-row radius, no gaps, no
+hidden separators — the inset-grouped section is the container on iOS, and on
+macOS rows sit transparent in an inset list with system separators and
+selection. Per-row pill cards look foreign on the Mac and fight the system list
+everywhere (HIG `lists-and-tables.md › Style`, `materials.md`: content layer
+stays plain). Load `apple-hig` when in doubt.
 
 ```swift
 extension View {
-    /// Flat pastel backing for a list row, matching the card look one step down.
-    func pastelRow(_ fill: Color) -> some View {
+    /// Native list row on the pastel canvas: `surface` cell inside an
+    /// inset-grouped section on iOS; transparent system row on macOS.
+    func surfaceRow() -> some View {
+        #if os(macOS)
         self
-            .listRowSeparator(.hidden)
-            .listRowBackground(
-                RoundedRectangle(cornerRadius: 16).fill(fill)
-            )
+        #else
+        self.listRowBackground(Palette.surface)
+        #endif
     }
 }
 ```
@@ -81,20 +86,22 @@ Call site:
 
 ```swift
 List {
-    ForEach(store.tasks) { task in
-        NavigationLink(value: task) { TaskRow(task: task) }
-            .pastelRow(Palette.tasks)
+    Section("Cleaning") {
+        ForEach(store.tasks) { task in
+            NavigationLink(value: task) { TaskRow(task: task) }
+                .surfaceRow()
+        }
     }
 }
 .flatListStyle()
 ```
 
-`listRowBackground` takes a shape view, so this is the one place a
-`RoundedRectangle` is spelled out — `.rect(cornerRadius:)` is a
-`ShapeStyle`-consuming form and does not fit here.
+Category colour (`Palette.tasks`, `Palette.pets`, …) goes in the row's leading
+glyph circle or icon tint — never as the row fill. No `fill` parameter on
+purpose: a per-row colour argument is how the pill look creeps back.
 
-Do not also apply `.background()` inside the row: you get two stacked
-rectangles whose corners disagree by a pixel.
+Do not also apply `.background()` inside the row, and do not hide separators —
+separators are what make a native list scannable.
 
 ## `Tile` and `TileGrid`
 
@@ -192,7 +199,7 @@ ScrollView {
 | Content | Surface | Radius | Fill |
 |---|---|---|---|
 | A dashboard block with several lines | `PressableCard` | 20 | feature fill or `surface` |
-| One row in a list | `pastelRow(_:)` | 16 | feature fill or `surface` |
+| One row in a list | `surfaceRow()` | none (section owns it on iOS) | `surface` cell (iOS) / none (macOS) |
 | A destination in a hub | `Tile` in `TileGrid` | 64 pt circle | feature fill |
 | Anything that must stand out more | promote to a **gradient card** (max two per screen, one shared `promoGradient` pair) | 20 | `promoGradientStart → End`, text in `promoInk` |
 

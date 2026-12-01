@@ -56,8 +56,8 @@ twin buttons, pill button, header button.
 
 ## Metrics
 
-`references/layout.md`. Spacing 4/8/12/16/20/24, gutter 16. Radii 20 card, 16
-row, 999 chip, 32 tile, 24 sheet. Shadow `black 6 %, r6, y2`; FAB `accent 30 %,
+`references/layout.md`. Spacing 4/8/12/16/20/24, gutter 16. Radii 20 card, native
+list rows (no per-row radius), 999 chip, 32 tile, 24 sheet. Shadow `black 6 %, r6, y2`; FAB `accent 30 %,
 r10, y4`. Type 56 hero → 10 tab label. Touch ≥ 44.
 Press spring `0.3/0.7`, scale 0.97 / 0.96 chips.
 
@@ -67,6 +67,8 @@ Press spring `0.3/0.7`, scale 0.97 / 0.96 chips.
 - A third gradient, or a gradient on a plain card.
 - Material, blur or glass on a pastel surface.
 - A selected chip that swaps fill instead of gaining stroke+badge.
+- List rows as separate floating pill cards (per-row fill + radius + gaps).
+  Use the native list per platform — HIG `lists-and-tables.md › Style`.
 
 ## Adoption order
 

@@ -16,11 +16,11 @@ whole-screen offsets.
 |---|---|
 | Screen gutter (both edges) | 16 |
 | Gap between stacked cards | 12 |
-| Gap between list rows | 10 |
+| Gap between list rows | 0 (native list; sections separate groups) |
 | Chip spacing, both axes | 8 |
 | Section gap (between titled groups) | 24 |
 | Card inner padding | 18 |
-| List-row inner padding | 14 |
+| List-row inner padding | system default |
 | Hero block vertical padding | 12 |
 
 18 and 14 are inner paddings only — they are not scale steps and never appear as
@@ -31,7 +31,7 @@ gaps between siblings.
 | Element | Radius |
 |---|---|
 | Card, gradient cards (promo + status) | 20 |
-| List row | 16 |
+| List row | none — the inset-grouped section owns the radius (iOS); none on macOS |
 | Chip, pill button, segmented track/thumb, tab bar | 999 |
 | Tile (a 64 pt circle) | 32 |
 | Sheet | 24 |

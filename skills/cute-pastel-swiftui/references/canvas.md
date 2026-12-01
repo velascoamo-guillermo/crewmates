@@ -50,14 +50,21 @@ Never expose those as two modifiers a call site has to remember. Ship one:
 
 ```swift
 extension View {
-    /// Inset-grouped list over the app canvas, with inter-row spacing so rows
-    /// read as separate flat cards rather than one slab.
+    /// Platform-native list over the app canvas: inset-grouped sections on
+    /// iOS, inset list on macOS. No inter-row spacing — rows are native rows,
+    /// not floating cards (HIG lists-and-tables › Style).
     func flatListStyle() -> some View {
+        #if os(macOS)
+        self
+            .listStyle(.inset)
+            .scrollContentBackground(.hidden)
+            .gradientCanvas()
+        #else
         self
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .listRowSpacing(10)
             .gradientCanvas()
+        #endif
     }
 }
 ```
@@ -68,7 +75,7 @@ Call site — the whole change to an existing `List`-based screen:
 List {
     ForEach(items) { item in
         ItemRow(item: item)
-            .pastelRow(Palette.tasks)   // see tiles-cards.md
+            .surfaceRow()   // see tiles-cards.md
     }
 }
 .flatListStyle()
@@ -88,7 +95,8 @@ alone is enough.
 |---|---|---|
 | List/Form still grey | `.scrollContentBackground(.hidden)` missing | use `flatListStyle()` |
 | Gradient stops at the safe area | `ignoresSafeArea()` applied to the content instead of the gradient | keep it inside `gradientCanvas()` |
-| Rows are opaque white slabs | default row background | `pastelRow(_:)` per row |
+| Rows are opaque white slabs | default row background | `surfaceRow()` per row |
+| Rows look like floating pills with gaps | legacy `listRowSpacing` + per-row rounded fill | `flatListStyle()` + `surfaceRow()`; colour goes in the leading glyph |
 | Gradient visible but flat | two stops | three stops, `Palette.canvasTop/Mid/Bottom` |
 | Gradient runs corner to corner | `.topLeading → .bottomTrailing` | `.top → .bottom` |
 

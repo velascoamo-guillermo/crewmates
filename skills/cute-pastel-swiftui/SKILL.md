@@ -38,7 +38,7 @@ One canonical type per job, all in `references/`.
 | Animated numeral | `hero.md` | `HeroHeader(label:value:unit:subline:)` |
 | Pill chip picker | `chips.md` | `Chip`, `ChipButtonStyle`, `ChipGroup`, `FlowLayout` |
 | FAB over a tab bar | `navigation.md` | `FloatingActionButton`, overlay recipe |
-| Cards, rows, tile grid | `tiles-cards.md` | `CardButtonStyle`, `pastelRow(_:)`, `Tile`, `TileGrid` |
+| Cards, rows, tile grid | `tiles-cards.md` | `CardButtonStyle`, `surfaceRow()`, `Tile`, `TileGrid` |
 
 Extend these: a twin `FlowLayout`, or a `pastelBackground()` beside
 `gradientCanvas()`, is the failure this skill prevents.

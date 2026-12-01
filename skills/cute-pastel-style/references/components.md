@@ -276,14 +276,30 @@ name. The glyph is decorative.
 
 ## List row
 
-**Anatomy**
-1. Fill `surface`, radius **16**. 10 pt between stacked rows.
-2. Leading: a glyph circle (`tileFill`) with the emoji/icon inside.
-3. Title 17 pt `ink`; optional subtitle 13 pt `inkSecondary`.
-4. Trailing chevron, 13 pt, `inkSecondary`.
-5. Inner padding 14 pt.
+Rows are **platform-native list rows**, not floating pill cards. Per-row
+rounded cards with gaps between them fight the system list on every platform
+(HIG `lists-and-tables.md › Style`: "Choose a table or list style that
+coordinates with your data and platform") and look foreign on the Mac. The
+pastel look lives in the canvas, the section container and the leading glyph —
+never in a per-row fill.
 
-**States** — press scale 0.97; no highlight fill change.
+**Anatomy**
+1. Container: the **section**, not the row.
+   - iOS/iPadOS: inset-grouped section, `surface` fill, system corner radius,
+     system separators, **no gap** between rows.
+   - macOS: inset list, rows transparent over the canvas, system separators,
+     system selection highlight. No row fill (HIG `materials.md`: content layer
+     stays plain; `lists-and-tables.md › Desktop`: alternating rows only for
+     wide multicolumn tables).
+2. Leading: a glyph circle (`tileFill`) with the emoji/icon inside — this is
+   where category colour goes (feature fill as the glyph tint), not the row.
+3. Title 17 pt `ink` (macOS: 13 pt body); optional subtitle 13 pt
+   `inkSecondary` (macOS: 11 pt).
+4. Trailing chevron, 13 pt, `inkSecondary` (iOS only — macOS lists don't use
+   disclosure chevrons for navigation).
+5. Inner padding: system default.
+
+**States** — system highlight/selection. No custom press scale on rows.
 
 **Accessibility** — one button per row, label = title + subtitle. The chevron is
 decorative and must be hidden.
