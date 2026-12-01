@@ -34,15 +34,42 @@ scripts/generate-adapters.ts # emits per-harness agent files
 
 ## Setup on a new machine
 
+Fresh machine: the clone you run `setup.sh` from stays on `main`, always. It
+is the checkout agents execute scripts from.
+
 ```bash
-git clone git@github.com:velascoamo-guillermo/crewmates.git
-cd crewmates && ./setup.sh
+git clone git@github.com:velascoamo-guillermo/crewmates.git crewmates-main
+cd crewmates-main && ./setup.sh
+# feature work happens in a separate worktree, never in this checkout:
+git worktree add -b <branch> ../crewmates origin/main
 ```
 
-Requires `bun` and an authenticated `gh`. The script generates adapters and adds
-`CREWMATES_HOME` to `~/.zshrc` (idempotent).
+Existing machine whose clone sits on a feature branch: the simplest correct
+fix is a separate clone that stays on `main`.
 
-Health check anytime: `./doctor.sh` — verifies tools, auth, skill symlinks, and
+```bash
+git clone git@github.com:velascoamo-guillermo/crewmates.git crewmates-main
+# setup.sh never rewrites an existing CREWMATES_HOME: edit the line in ~/.zshrc
+# to point at the new clone, then:
+cd crewmates-main && ./setup.sh
+```
+
+(`git -C <clone> worktree add ../crewmates-main main` only works if no other
+worktree has `main` checked out. A detached worktree can't `pull`, so don't
+use one.)
+
+Requires `bun` and an authenticated `gh`. The script generates adapters and adds
+`CREWMATES_HOME` to `~/.zshrc` (idempotent). It writes the path of the checkout
+it runs from and never rewrites an existing entry. Keep the main checkout
+current, and regenerate so the installed adapters don't go stale (`doctor.sh`
+reports stale adapters):
+
+```bash
+git -C "$CREWMATES_HOME" pull --ff-only && (cd "$CREWMATES_HOME" && bun run generate)
+```
+
+Health check anytime: `./doctor.sh`, run from the main worktree (it warns when
+`CREWMATES_HOME` differs from the checkout it runs in) — verifies tools, auth, skill symlinks, and
 flags stale adapters (source edited without re-running `bun run generate`).
 CI runs shellcheck + generator verification on every push.
 
@@ -60,24 +87,33 @@ artifacts — edit the source here, never the adapter.
 
 ## gh scripts
 
-All assume `gh` is authenticated. Set `CREWMATES_HOME` so agents can find them:
+All assume `gh` is authenticated. Agents find them through `CREWMATES_HOME`,
+which `setup.sh` writes to `~/.zshrc` when run from the main worktree (see
+Setup on a new machine). The result:
 
 ```bash
 # in ~/.zshrc
-export CREWMATES_HOME="$HOME/Documents/Projects/crewmates"
+export CREWMATES_HOME="$HOME/Documents/Projects/crewmates-main"
 ```
+
+It must point at the `main` worktree, not at a checkout where you develop:
+agents run these scripts, including the merge gate, from there, so a feature
+branch must never be the code they execute. Update it with
+`git -C "$CREWMATES_HOME" pull --ff-only && (cd "$CREWMATES_HOME" && bun run generate)`.
 
 | Script | Does |
 |---|---|
 | `next-ticket.sh [--repo o/r]` | Lowest open `ticket` issue with all `Depends on: #N` closed → `NUMBER\tTITLE` |
-| `ensure-labels.sh [--repo o/r]` | Idempotently create workflow labels (`ticket`, `blocked`). Run once per repo |
+| `ensure-labels.sh [--repo o/r]` | Idempotently create workflow labels (`ticket`, `blocked`, `risk:low`, `risk:medium`, `risk:high`, `review:second-pass`, `spec`). Run once per repo |
 | `issue-create.sh --title --body-file [--label] [--assignee @me]` | Create issue, print URL. Blockers: `--label blocked --assignee @me` |
 | `pr-create.sh --title --body-file [--base] [--draft]` | Push branch (never main, never force), open PR |
 | `ci-wait.sh [pr]` | Block until checks finish; exit 0 = green |
-| `pr-merge.sh <pr> [--issue N]` | Squash-merge, delete branch, close issue |
+| `pr-merge.sh <pr> [--issue N] [--repo o/r] [--head <sha>]` | Squash-merge, delete branch, close issue; refuses unless the risk gate passes (see below); `--head` refuses if the PR moved past that commit |
+| `risk-check.sh [--base <ref>] [--config <file>]` | From touched paths alone: prints `risk:high` plus one line per matching path and glob, or `no-escalation` |
+| `evidence-publish.sh [--remote <name>] [--gif] <pr> <file>...` | Publish evidence files to the `evidence` branch, print markdown to paste into the PR |
 | `board-move.sh --owner --project --issue --status` | Move card on Projects v2 board |
 
-Tests: `./scripts/gh/test-next-ticket.sh` and `./scripts/glab/test-next-ticket.sh` (dependency parsing; `Depends on:` may appear mid-line).
+Tests: `./scripts/gh/test-next-ticket.sh` and `./scripts/glab/test-next-ticket.sh` (dependency parsing; `Depends on:` may appear mid-line), `./scripts/gh/test-pr-merge.sh` (merge gate), `./scripts/gh/test-risk-check.sh`, `./scripts/gh/test-evidence-publish.sh`, `./scripts/gh/test-ensure-labels.sh`, and `./scripts/test-prompts.sh` (prompt contracts).
 
 ## Ticket-loop hooks
 
@@ -92,6 +128,90 @@ Entries are keyed by script name, so moving the repo replaces them.
 | `ledger-reanchor.sh` | `SessionStart` / `compact` | After compaction, injects the last 20 lines of `.superpowers/sdd/progress.md` (`CREWMATES_LEDGER_TAIL`) as data. Fails closed (silent) unless cwd is a git work tree, the ledger is ignored and untracked, no symlinks; repo git config can't execute commands |
 
 Tests: `./scripts/ci/test-hooks.sh`.
+
+## Risk tiers and PR evidence
+
+Every PR carries exactly one `risk:*` label and an `## Evidence` section
+(shape in `templates/pr-body.md`).
+
+| Tier | For | Merge | Evidence |
+|---|---|---|---|
+| `risk:low` | Docs, tests, internal tooling; easy to revert | Agent merges via `pr-merge.sh` once the gate passes | `## Evidence` filled in the PR body |
+| `risk:medium` | Everything else: ordinary features and bugfixes | Needs an APPROVED owner review on GitHub | Same, and the owner reads it |
+| `risk:high` | Auth, migrations, CI, infra, secrets, signing; data loss; payments; major dependency bumps; production projects | APPROVED owner review **and** the `review:second-pass` label | Same |
+
+`pr-merge.sh` enforces the label, the `## Evidence` section, the review
+decision and the second-pass label (gate below). Policy that agents follow but
+the script does not check: a reviewer APPROVE and green CI before any merge,
+and that medium/high evidence matches what the reviewer saw.
+
+Owner approval needs PRs opened by a separate bot account; until then the owner
+merges medium/high PRs. `reviewDecision` is only set when branch protection
+requires reviews, so APPROVED also depends on that rule.
+
+**Who sets the tier.** The planner sets it per task (when unsure, higher).
+The task-reviewer may raise it, never lower it. When opening a PR and again
+before merging, gh-publisher takes the highest of planned tier, reviewer tier
+and `risk-check.sh`, and swaps the label upward only.
+
+**`review:second-pass`** means an independent second review (not the
+task-reviewer) gave an APPROVE verdict on a `risk:high` PR. Only the
+controller arranges it; gh-publisher adds the label, nobody else asks for it.
+
+**Path escalation.** `risk-check.sh` diffs `<base>...HEAD` (default
+`origin/main`, else `main`) against glob patterns and says `risk:high` on any
+match. Built-in globs cover migrations, `*.sql`, `.github/`, infra/k8s/terraform,
+auth, secrets, `.env`, fastlane, `Podfile.lock`. A repo replaces them with
+`.crewmates/risk-high-paths` (one glob per line, `#` comments); `--config`
+points at another file. Exit 2 on usage errors or a bad base ref / git failure / missing `--config` file.
+
+**The merge gate.** `pr-merge.sh` reads one `gh pr view` snapshot and refuses
+(exit 3, nothing merged, no override flag) unless:
+
+1. exactly one `risk:*` label is present, and it is low, medium or high;
+2. `risk:low`: the body has a `## Evidence` heading (outside code fences) with
+   content and no unfilled `<<...>>` placeholder in it;
+3. `risk:medium` / `risk:high`: `reviewDecision` is `APPROVED`;
+4. `risk:high`: the `review:second-pass` label is present;
+5. `--head <sha>`, if given, equals the PR's current head.
+
+It then runs `gh pr merge --squash --delete-branch --match-head-commit <sha>`
+with the head from that same snapshot, so a push after the check cannot slip
+in. An unreadable PR is also exit 3; bad or missing option values are exit 2.
+
+### Evidence storage
+
+Binary evidence (screenshots, flow videos) lives on an orphan `evidence`
+branch under `pr-<N>/`, not in the PR branch.
+`evidence-publish.sh [--remote <name>] [--gif] <pr> <file>...` copies the
+files there in a temporary repo, commits and pushes, then prints one markdown
+line per file: images as `![name](url?raw=true)`, mp4 as a link, anything else
+as a link. `?raw=true` is needed because the plain `blob/` URL is an HTML page,
+which GitHub will not render inline as an image. `--gif` converts each mp4 to a
+GIF under 10 MB with ffmpeg and publishes it too. It fetches the existing
+branch and adds a commit (never a force-push) and works in a temp directory,
+so your worktree, index and current branch are untouched. Re-running with
+unchanged files pushes nothing.
+
+## Ticket loop
+
+1. `next-ticket.sh` picks the lowest open `ticket` whose `Depends on:` issues
+   are closed; the controller writes a brief (`templates/brief.md`).
+2. An `implementer` does TDD, saves evidence files, commits, pushes, and
+   drafts the PR body. It never talks to GitHub.
+3. `gh-publisher` opens the PR (`pr-create.sh`), publishes evidence
+   (`evidence-publish.sh`), pastes it into `## Evidence`, and applies the
+   risk label: the highest of the planned tier, the reviewer's `Tier:` line
+   and `risk-check.sh` (which only ever raises to high). Re-checked at merge.
+4. `ci-wait.sh`. On red, the excerpt goes back to an implementer.
+5. `task-reviewer` reviews against spec and the Evidence section; findings
+   get a fix and re-review. `risk:high` also gets an independent second
+   review.
+6. Merge, per tier, when the controller asks: `risk:low` is merged by
+   `gh-publisher` via `pr-merge.sh` once the gate passes. `risk:medium` and
+   `risk:high` wait for the owner, who merges until bot-authored PRs exist;
+   `risk:high` also needs `review:second-pass`. Tier is re-checked first and
+   only goes up.
 
 ## glab scripts (GitLab twins)
 
