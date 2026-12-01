@@ -36,13 +36,19 @@ scripts/generate-adapters.ts # emits per-harness agent files
 
 ```bash
 git clone git@github.com:velascoamo-guillermo/crewmates.git
-cd crewmates && ./setup.sh
+cd crewmates
+git worktree add ../crewmates-main main   # or: a second clone, kept on main
+cd ../crewmates-main && ./setup.sh        # run setup from the main worktree
 ```
 
 Requires `bun` and an authenticated `gh`. The script generates adapters and adds
-`CREWMATES_HOME` to `~/.zshrc` (idempotent).
+`CREWMATES_HOME` to `~/.zshrc` (idempotent). It writes the path of the checkout
+it runs from and never rewrites an existing entry, so run it from the main
+worktree. Do feature work in a separate checkout (`crewmates`), and keep the
+main worktree current with `git -C "$CREWMATES_HOME" pull --ff-only`.
 
-Health check anytime: `./doctor.sh` — verifies tools, auth, skill symlinks, and
+Health check anytime: `./doctor.sh`, run from the main worktree (it warns when
+`CREWMATES_HOME` differs from the checkout it runs in) — verifies tools, auth, skill symlinks, and
 flags stale adapters (source edited without re-running `bun run generate`).
 CI runs shellcheck + generator verification on every push.
 
@@ -60,16 +66,19 @@ artifacts — edit the source here, never the adapter.
 
 ## gh scripts
 
-All assume `gh` is authenticated. Set `CREWMATES_HOME` so agents can find them:
+All assume `gh` is authenticated. Agents find them through `CREWMATES_HOME`,
+which `setup.sh` writes to `~/.zshrc` when run from the main worktree (see
+Setup on a new machine). The result:
 
 ```bash
 # in ~/.zshrc
 export CREWMATES_HOME="$HOME/Documents/Projects/crewmates-main"
 ```
 
-Point `CREWMATES_HOME` at a worktree pinned to `main` (here `crewmates-main`), not
-at a checkout where you develop: agents run these scripts, including the merge
-gate, from there, so a feature branch must never be the code they execute.
+It must point at the `main` worktree, not at a checkout where you develop:
+agents run these scripts, including the merge gate, from there, so a feature
+branch must never be the code they execute. Update it with
+`git -C "$CREWMATES_HOME" pull --ff-only`.
 
 | Script | Does |
 |---|---|
@@ -106,11 +115,18 @@ Every PR carries exactly one `risk:*` label and an `## Evidence` section
 
 | Tier | For | Merge | Evidence |
 |---|---|---|---|
-| `risk:low` | Docs, tests, internal tooling; easy to revert | Agent merges via `pr-merge.sh` after APPROVE + green CI | `## Evidence` filled in the PR body |
+| `risk:low` | Docs, tests, internal tooling; easy to revert | Agent merges via `pr-merge.sh` once the gate passes | `## Evidence` filled in the PR body |
 | `risk:medium` | Everything else: ordinary features and bugfixes | Needs an APPROVED owner review on GitHub | Same, and the owner reads it |
 | `risk:high` | Auth, migrations, CI, infra, secrets, signing; data loss; payments; major dependency bumps; production projects | APPROVED owner review **and** the `review:second-pass` label | Same |
 
-Owner approval needs PRs opened by a separate bot account; until then the owner merges medium/high PRs.
+`pr-merge.sh` enforces the label, the `## Evidence` section, the review
+decision and the second-pass label (gate below). Policy that agents follow but
+the script does not check: a reviewer APPROVE and green CI before any merge,
+and that medium/high evidence matches what the reviewer saw.
+
+Owner approval needs PRs opened by a separate bot account; until then the owner
+merges medium/high PRs. `reviewDecision` is only set when branch protection
+requires reviews, so APPROVED also depends on that rule.
 
 **Who sets the tier.** The planner sets it per task (when unsure, higher).
 The task-reviewer may raise it, never lower it. When opening a PR and again
@@ -126,7 +142,7 @@ controller arranges it; gh-publisher adds the label, nobody else asks for it.
 match. Built-in globs cover migrations, `*.sql`, `.github/`, infra/k8s/terraform,
 auth, secrets, `.env`, fastlane, `Podfile.lock`. A repo replaces them with
 `.crewmates/risk-high-paths` (one glob per line, `#` comments); `--config`
-points at another file. Exit 2 on usage errors.
+points at another file. Exit 2 on usage errors or a bad base ref / git failure.
 
 **The merge gate.** `pr-merge.sh` reads one `gh pr view` snapshot and refuses
 (exit 3, nothing merged, no override flag) unless:
@@ -164,15 +180,17 @@ unchanged files pushes nothing.
    drafts the PR body. It never talks to GitHub.
 3. `gh-publisher` opens the PR (`pr-create.sh`), publishes evidence
    (`evidence-publish.sh`), pastes it into `## Evidence`, and applies the
-   risk label from `risk-check.sh`.
+   risk label: the highest of the planned tier, the reviewer's `Tier:` line
+   and `risk-check.sh` (which only ever raises to high). Re-checked at merge.
 4. `ci-wait.sh`. On red, the excerpt goes back to an implementer.
 5. `task-reviewer` reviews against spec and the Evidence section; findings
    get a fix and re-review. `risk:high` also gets an independent second
    review.
-6. Merge, per tier: `risk:low` is merged by `gh-publisher` via
-   `pr-merge.sh`; `risk:medium` and `risk:high` wait for the owner's
-   approval, then the same script merges. Tier is re-checked first and only
-   goes up.
+6. Merge, per tier, when the controller asks: `risk:low` is merged by
+   `gh-publisher` via `pr-merge.sh` once the gate passes. `risk:medium` and
+   `risk:high` wait for the owner, who merges until bot-authored PRs exist;
+   `risk:high` also needs `review:second-pass`. Tier is re-checked first and
+   only goes up.
 
 ## glab scripts (GitLab twins)
 
