@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "recommendations",
+  "type": "object",
+  "required": ["byRef"],
+  "properties": {
+    "byRef": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["options", "preferred", "why"],
+        "properties": {
+          "options": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "type": "string", "minLength": 1 } },
+          "preferred": { "type": "integer", "minimum": 0 },
+          "why": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+import { describe, expect, test } from "bun:test";
+import { renderDashboard, type DashboardData, type Recommendations } from "./render";
+
+const base: DashboardData = { generatedAt: "2026-12-01T10:00:00Z", repos: [], decisions: [] };
+
+describe("renderDashboard", () => {
+  test("(a) ready-to-merge PR row shows number, title and flag", () => {
+    const html = renderDashboard(
+      { ...base, repos: [{ repo: "acme/app", prs: [{ number: 42, title: "Add widget", isDraft: false, bucket: "ready to merge" }] }] },
+      null,
+    );
+    expect(html).toContain("acme/app");
+    expect(html).toContain("#42");
+    expect(html).toContain("Add widget");
+    expect(html).toContain('data-bucket="ready to merge"');
+  });
+
+  test("(b) decision with recs shows options and marks preferred", () => {
+    const data: DashboardData = {
+      ...base,
+      decisions: [{ kind: "blocked-issue", repo: "acme/app", ref: 7, title: "Pick DB", context: "needs call" }],
+    };
+    const recs: Recommendations = { byRef: { "acme/app#7": { options: ["Postgres", "SQLite"], preferred: 1, why: "simpler ops" } } };
+    const html = renderDashboard(data, recs);
+    expect(html).toContain("Postgres");
+    expect(html).toContain("SQLite");
+    expect(html).toContain("simpler ops");
+    expect(html).toMatch(/<li class="option preferred"[^>]*>\s*SQLite/);
+    expect(html).not.toMatch(/<li class="option preferred"[^>]*>\s*Postgres/);
+  });
+
+  test("(c) null recs still renders the decision", () => {
+    const html = renderDashboard(
+      { ...base, decisions: [{ kind: "awaiting-merge", repo: "acme/app", ref: 9, title: "Ship <it> & go", context: "waiting 3d" }] },
+      null,
+    );
+    expect(html).toContain("Ship &lt;it&gt; &amp; go");
+    expect(html).toContain("waiting 3d");
+  });
+
+  test("(d) empty data renders all clear", () => {
+    const html = renderDashboard(base, null);
+    expect(html.toLowerCase()).toContain("all clear");
+  });
+
+  test("(e) repo error renders data unavailable note", () => {
+    const html = renderDashboard({ ...base, repos: [{ repo: "acme/bad", error: "gh failed", prs: [] }] }, null);
+    expect(html.toLowerCase()).toContain("data unavailable");
+    expect(html).toContain("gh failed");
+  });
+
+  test("(f) fragment mode has title/style/content but no document skeleton; default keeps it", () => {
+    const data: DashboardData = {
+      ...base,
+      repos: [{ repo: "acme/app", prs: [{ number: 42, title: "Add widget", isDraft: false, bucket: "ready to merge" }] }],
+    };
+    const frag = renderDashboard(data, null, { fragment: true });
+    expect(frag).not.toMatch(/<!doctype/i);
+    expect(frag).not.toMatch(/<html/i);
+    expect(frag).not.toMatch(/<head/i);
+    expect(frag).not.toMatch(/<body/i);
+    expect(frag).toContain("<title>Projects dashboard</title>");
+    expect(frag).toContain("<style>");
+    expect(frag).toContain("PRs pending");
+    expect(frag).toContain("Add widget");
+    expect(renderDashboard(data, null)).toMatch(/<!doctype html>/i);
+  });
+});
