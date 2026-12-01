@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: install-schedule.sh fills the at-sign tokens. Edit cadence via its flags
+     (--hour, --minute, --interval) or change the values below in the generated file. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.guille.projects-dashboard</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>@REFRESH_SH@</string>
+    <string>--sink</string>
+    <string>@SINK@</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>@PATH@</string>
+  </dict>
+
+  <!-- Morning run (local time). -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>@HOUR@</integer>
+    <key>Minute</key>
+    <integer>@MINUTE@</integer>
+  </dict>
+
+  <!-- Recurring run, in seconds since the last run. -->
+  <key>StartInterval</key>
+  <integer>@INTERVAL@</integer>
+
+  <key>StandardOutPath</key>
+  <string>@LOG_DIR@/refresh.log</string>
+  <key>StandardErrorPath</key>
+  <string>@LOG_DIR@/refresh.err.log</string>
+</dict>
+</plist>
