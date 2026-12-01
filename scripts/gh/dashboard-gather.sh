@@ -19,7 +19,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Bucket precedence: conflict > failing CI / changes requested > pending checks
+# Bucket precedence: conflict or failing CI > changes requested > pending checks
 # > approved (green or no CI) > everything else. Empty rollup = no CI configured,
 # so such PRs are bucketed by review state only.
 BUCKET_JQ='
@@ -29,8 +29,8 @@ BUCKET_JQ='
     | ($c | length > 0 and any(.status != "COMPLETED")) as $pending
     | {number, title, isDraft,
        bucket: (
-         if .mergeable == "CONFLICTING" then "BLOCKER"
-         elif $failing or .reviewDecision == "CHANGES_REQUESTED" then "back to impl"
+         if .mergeable == "CONFLICTING" or $failing then "BLOCKER"
+         elif .reviewDecision == "CHANGES_REQUESTED" then "back to impl"
          elif $pending then "CI pending/stale"
          elif .reviewDecision == "APPROVED" then "ready to merge"
          else "needs you" end)}
