@@ -78,7 +78,7 @@ gate, from there, so a feature branch must never be the code they execute.
 | `issue-create.sh --title --body-file [--label] [--assignee @me]` | Create issue, print URL. Blockers: `--label blocked --assignee @me` |
 | `pr-create.sh --title --body-file [--base] [--draft]` | Push branch (never main, never force), open PR |
 | `ci-wait.sh [pr]` | Block until checks finish; exit 0 = green |
-| `pr-merge.sh <pr> [--issue N] [--repo o/r] [--head <sha>]` | Squash-merge, delete branch, close issue. Refuses unless the risk gate passes (see below); `--head` refuses if the PR moved past that commit |
+| `pr-merge.sh <pr> [--issue N] [--repo o/r] [--head <sha>]` | Squash-merge, delete branch, close issue; refuses unless the risk gate passes (see below); `--head` refuses if the PR moved past that commit |
 | `risk-check.sh [--base <ref>] [--config <file>]` | From touched paths alone: prints `risk:high` plus one line per matching path and glob, or `no-escalation` |
 | `evidence-publish.sh [--remote <name>] [--gif] <pr> <file>...` | Publish evidence files to the `evidence` branch, print markdown to paste into the PR |
 | `board-move.sh --owner --project --issue --status` | Move card on Projects v2 board |
