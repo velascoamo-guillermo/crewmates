@@ -69,7 +69,7 @@ git -C "$CREWMATES_HOME" pull --ff-only && (cd "$CREWMATES_HOME" && bun run gene
 ```
 
 Health check anytime: `./doctor.sh`, run from the main worktree (it warns when
-`CREWMATES_HOME` differs from the checkout it runs in) — verifies tools, auth, skill symlinks, and
+`CREWMATES_HOME` differs from the checkout it runs in) — verifies tools, auth, and
 flags stale adapters (source edited without re-running `bun run generate`).
 CI runs shellcheck + generator verification on every push.
 
@@ -247,21 +247,7 @@ project's `CLAUDE.md`.
 
 ## Skills
 
-`skills/<name>/SKILL.md` — reusable knowledge, routed on demand: only the
-frontmatter `description` sits in context; the body loads when relevant.
-`setup.sh` symlinks each one into `~/.claude/skills/` (machine-global, every
-project). SKILL.md is an open format — same files work in other harnesses that
-adopt it.
-
-Writing rule: the `description` is the router. Write it as trigger conditions
-("Use when adding haptic feedback in RN...") — a vague summary means the skill
-never loads. Keep bodies thin: preferences, pointers, and guardrails; link docs
-instead of pasting API details that rot.
-
-Organization: flat folders, `<domain>-<topic>` names (`rn-haptics`,
-`swift-testing-conventions`, `infra-gke-deploys`). No nesting by technology —
-the install target is flat and routing ignores folders. Granularity: one skill
-per decision area; if a body grows past ~100 lines, split it.
+Personal skills no longer live here; the last state is on the `archive/skills-wip` branch.
 
 ## Adding a crewmate
 
