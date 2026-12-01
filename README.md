@@ -75,7 +75,7 @@ export CREWMATES_HOME="$HOME/Documents/Projects/crewmates"
 | `pr-create.sh --title --body-file [--base] [--draft]` | Push branch (never main, never force), open PR |
 | `ci-wait.sh [pr]` | Block until checks finish; exit 0 = green |
 | `pr-merge.sh <pr> [--issue N]` | Squash-merge, delete branch, close issue |
-| `board-move.sh --owner --project --issue --status` | Move card on Projects v2 board |
+| `board-move.sh --owner --project --repo --issue --status` | Move card on Projects v2 board |
 
 Tests: `./scripts/gh/test-next-ticket.sh` and `./scripts/glab/test-next-ticket.sh` (dependency parsing; `Depends on:` may appear mid-line).
 
