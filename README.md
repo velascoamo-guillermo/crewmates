@@ -137,17 +137,19 @@ Every PR carries exactly one `risk:*` label and an `## Evidence` section
 | Tier | For | Merge | Evidence |
 |---|---|---|---|
 | `risk:low` | Docs, tests, internal tooling; easy to revert | Agent merges via `pr-merge.sh` once the gate passes | `## Evidence` filled in the PR body |
-| `risk:medium` | Everything else: ordinary features and bugfixes | Needs an APPROVED owner review on GitHub | Same, and the owner reads it |
-| `risk:high` | Auth, migrations, CI, infra, secrets, signing; data loss; payments; major dependency bumps; production projects | APPROVED owner review **and** the `review:second-pass` label | Same |
+| `risk:medium` | Everything else: ordinary features and bugfixes | Owner merges on GitHub (gate needs APPROVED) | Same, and the owner reads it |
+| `risk:high` | Auth, migrations, CI, infra, secrets, signing; data loss; payments; major dependency bumps; production projects | Owner merges on GitHub (gate needs APPROVED **and** the `review:second-pass` label) | Same |
 
 `pr-merge.sh` enforces the label, the `## Evidence` section, the review
 decision and the second-pass label (gate below). Policy that agents follow but
 the script does not check: a reviewer APPROVE and green CI before any merge,
 and that medium/high evidence matches what the reviewer saw.
 
-Owner approval needs PRs opened by a separate bot account; until then the owner
-merges medium/high PRs. `reviewDecision` is only set when branch protection
-requires reviews, so APPROVED also depends on that rule.
+Agents merge only `risk:low` PRs. The owner merges `risk:medium` and
+`risk:high` PRs on GitHub. The gate requires `reviewDecision` APPROVED for
+those tiers, and no approval can be recorded on owner-authored PRs, so in
+practice `pr-merge.sh` refuses them for agents. `reviewDecision` is only set
+when branch protection requires reviews, so APPROVED also depends on that rule.
 
 **Who sets the tier.** The planner sets it per task (when unsure, higher).
 The task-reviewer may raise it, never lower it. When opening a PR and again
@@ -209,7 +211,7 @@ unchanged files pushes nothing.
    review.
 6. Merge, per tier, when the controller asks: `risk:low` is merged by
    `gh-publisher` via `pr-merge.sh` once the gate passes. `risk:medium` and
-   `risk:high` wait for the owner, who merges until bot-authored PRs exist;
+   `risk:high` are merged by the owner on GitHub, never by an agent;
    `risk:high` also needs `review:second-pass`. Tier is re-checked first and
    only goes up.
 
