@@ -111,9 +111,9 @@ branch must never be the code they execute. Update it with
 | `pr-merge.sh <pr> [--issue N] [--repo o/r] [--head <sha>]` | Squash-merge, delete branch, close issue; refuses unless the risk gate passes (see below); `--head` refuses if the PR moved past that commit |
 | `risk-check.sh [--base <ref>] [--config <file>]` | From touched paths alone: prints `risk:high` plus one line per matching path and glob, or `no-escalation` |
 | `evidence-publish.sh [--remote <name>] [--gif] <pr> <file>...` | Publish evidence files to the `evidence` branch, print markdown to paste into the PR |
-| `board-move.sh --owner --project --issue --status` | Move card on Projects v2 board |
+| `board-move.sh --owner --project --repo --issue --status` | Move card on Projects v2 board |
 
-Tests: `./scripts/gh/test-next-ticket.sh` and `./scripts/glab/test-next-ticket.sh` (dependency parsing; `Depends on:` may appear mid-line), `./scripts/gh/test-pr-merge.sh` (merge gate), `./scripts/gh/test-risk-check.sh`, `./scripts/gh/test-evidence-publish.sh`, `./scripts/gh/test-ensure-labels.sh`, and `./scripts/test-prompts.sh` (prompt contracts).
+Tests: `./scripts/gh/test-next-ticket.sh` and `./scripts/glab/test-next-ticket.sh` (dependency parsing; `Depends on:` may appear mid-line), `./scripts/gh/test-pr-merge.sh` (merge gate), `./scripts/gh/test-risk-check.sh`, `./scripts/gh/test-evidence-publish.sh`, `./scripts/gh/test-ensure-labels.sh`, `./scripts/gh/test-board-move.sh`, and `./scripts/test-prompts.sh` (prompt contracts).
 
 ## Ticket-loop hooks
 

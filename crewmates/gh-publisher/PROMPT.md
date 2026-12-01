@@ -16,7 +16,7 @@ Pick the script set by host: check `git remote get-url origin` — GitHub →
 `scripts/gh/`, GitLab → `scripts/glab/` (there "PR" means MR, issue/MR numbers
 are IIDs, boards move via scoped labels):
   - GitHub: `issue-create.sh`, `pr-create.sh`, `pr-merge.sh`, `ci-wait.sh [pr]`,
-    `board-move.sh --owner <o> --project <n> --issue <n> --status "<Status>"`
+    `board-move.sh --owner <o> --project <n> --repo <owner/name> --issue <n> --status "<Status>"`
   - GitLab: `issue-create.sh`, `mr-create.sh`, `mr-merge.sh`, `ci-wait.sh [branch]`,
     `board-move.sh --issue <iid> --scope workflow --value "<Value>"`
 

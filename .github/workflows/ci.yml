@@ -45,6 +45,9 @@ jobs:
       - name: prompt contract tests
         run: ./scripts/test-prompts.sh
 
+      - name: board-move tests
+        run: ./scripts/gh/test-board-move.sh
+
   generator:
     runs-on: ubuntu-latest
     steps:
