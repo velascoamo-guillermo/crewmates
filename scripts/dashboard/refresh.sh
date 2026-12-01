@@ -62,22 +62,30 @@ kill -TERM -- "-$wpid" 2>/dev/null || kill "$wpid" 2>/dev/null || true
 wait "$wpid" 2>/dev/null || true
 set +m
 
-# 3. render
-bun "$here/render.ts" "$work/data.json" "$work/recs.json" > "$work/page.html"
-[ -s "$work/page.html" ] || { echo "refresh: render produced no output" >&2; exit 1; }
+write_local() {
+  bun "$here/render.ts" "$work/data.json" "$work/recs.json" > "$work/page.html"
+  [ -s "$work/page.html" ] || { echo "refresh: render produced no output" >&2; exit 1; }
+  local dir tmpout
+  dir="$(dirname "$out")"
+  mkdir -p "$dir"
+  tmpout="$(mktemp "$dir/.index.XXXXXX")"
+  cat "$work/page.html" > "$tmpout"
+  mv "$tmpout" "$out"
+  echo "refresh: wrote $out" >&2
+}
 
-# 4. sink
+# 3+4. render -> sink
 case "$sink" in
   local)
-    dir="$(dirname "$out")"
-    mkdir -p "$dir"
-    tmpout="$(mktemp "$dir/.index.XXXXXX")"
-    cat "$work/page.html" > "$tmpout"
-    mv "$tmpout" "$out"
-    echo "refresh: wrote $out" >&2
+    write_local
     ;;
   artifact)
-    echo "artifact sink not yet wired (Task 6)" >&2
-    exit 1
+    bun "$here/render.ts" --fragment "$work/data.json" "$work/recs.json" > "$work/fragment.html"
+    if [ -s "$work/fragment.html" ] && bash "$here/artifact-sink.sh" "$work/fragment.html" </dev/null; then
+      echo "refresh: published to artifact" >&2
+    else
+      echo "refresh: warning: artifact sink failed; falling back to local sink" >&2
+      write_local
+    fi
     ;;
 esac

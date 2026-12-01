@@ -48,4 +48,21 @@ describe("renderDashboard", () => {
     expect(html.toLowerCase()).toContain("data unavailable");
     expect(html).toContain("gh failed");
   });
+
+  test("(f) fragment mode has title/style/content but no document skeleton; default keeps it", () => {
+    const data: DashboardData = {
+      ...base,
+      repos: [{ repo: "acme/app", prs: [{ number: 42, title: "Add widget", isDraft: false, bucket: "ready to merge" }] }],
+    };
+    const frag = renderDashboard(data, null, { fragment: true });
+    expect(frag).not.toMatch(/<!doctype/i);
+    expect(frag).not.toMatch(/<html/i);
+    expect(frag).not.toMatch(/<head/i);
+    expect(frag).not.toMatch(/<body/i);
+    expect(frag).toContain("<title>Projects dashboard</title>");
+    expect(frag).toContain("<style>");
+    expect(frag).toContain("PRs pending");
+    expect(frag).toContain("Add widget");
+    expect(renderDashboard(data, null)).toMatch(/<!doctype html>/i);
+  });
 });

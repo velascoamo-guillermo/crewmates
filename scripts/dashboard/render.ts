@@ -94,30 +94,39 @@ function renderDecision(d: DashboardDecision, recs: Recommendations | null): str
   return `<div class="card"><h3>${esc(d.repo)}#${d.ref} ${esc(d.title)}</h3><div class="muted">${esc(d.kind)}</div><p>${esc(d.context)}</p>${recHtml}</div>`;
 }
 
-export function renderDashboard(data: DashboardData, recs: Recommendations | null): string {
+export interface RenderOptions {
+  /** Skeleton-less output (title + style + body markup) for the Artifact sink, which supplies its own document. */
+  fragment?: boolean;
+}
+
+export function renderDashboard(data: DashboardData, recs: Recommendations | null, opts: RenderOptions = {}): string {
   const hasPrs = data.repos.some((r) => r.prs.length > 0);
   const repoHtml = data.repos.map(renderRepo).join("");
   const prs = repoHtml || hasPrs ? repoHtml : `<div class="clear">All clear: no PRs pending.</div>`;
   const decisions = data.decisions.length
     ? data.decisions.map((d) => renderDecision(d, recs)).join("")
     : `<div class="clear">All clear: nothing needs your decision.</div>`;
+  const content = `<h1>Projects dashboard</h1><div class="muted">Generated ${esc(data.generatedAt)}</div>
+<h2>PRs pending</h2>${prs}
+<h2>Decisions for you</h2>${decisions}
+`;
+  if (opts.fragment) return `<title>Projects dashboard</title><style>${CSS}</style>\n${content}`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark"><title>Projects dashboard</title><style>${CSS}</style></head>
-<body><h1>Projects dashboard</h1><div class="muted">Generated ${esc(data.generatedAt)}</div>
-<h2>PRs pending</h2>${prs}
-<h2>Decisions for you</h2>${decisions}
-</body></html>
+<body>${content}</body></html>
 `;
 }
 
 if (import.meta.main) {
-  const [dataPath, recsPath] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const fragment = args.includes("--fragment");
+  const [dataPath, recsPath] = args.filter((a) => a !== "--fragment");
   if (!dataPath) {
-    console.error("usage: bun render.ts <data.json> [recs.json] > out.html");
+    console.error("usage: bun render.ts [--fragment] <data.json> [recs.json] > out.html");
     process.exit(2);
   }
   const data = (await Bun.file(dataPath).json()) as DashboardData;
   const recs = recsPath ? ((await Bun.file(recsPath).json()) as Recommendations) : null;
-  process.stdout.write(renderDashboard(data, recs));
+  process.stdout.write(renderDashboard(data, recs, { fragment }));
 }

@@ -49,8 +49,23 @@ sleep 8 | CLAUDE_BIN="$tmp/stdin-stub" bash "$here/refresh.sh" --out "$out_e" \
   --fixture-prs "$fx/prs-mixed.json" --fixture-decisions "$fx/decisions.json" 2>/dev/null
 if grep -q 'class="why"' "$out_e"; then ok e-recommend-stdin-detached; else bad e-recommend-stdin-detached; fi
 
-# (d) artifact sink stub fails non-zero
-bash "$here/refresh.sh" --sink artifact --out "$tmp/d.html" --fixture-prs "$fx/prs-mixed.json" 2>"$tmp/d.err"; rc=$?
-if [ "$rc" != 0 ] && grep -q "not yet wired" "$tmp/d.err"; then ok d; else bad d; fi
+# (d) artifact sink: publisher fails non-zero -> warning, local fallback page written, exit 0
+printf '#!/usr/bin/env bash\nexit 5\n' > "$tmp/pubfail"; chmod +x "$tmp/pubfail"
+out_d="$tmp/d.html"
+XDG_CONFIG_HOME="$tmp/cfgd" CLAUDE_BIN="$tmp/pubfail" RECOMMEND_TIMEOUT=5 bash "$here/refresh.sh" --sink artifact --out "$out_d" \
+  --fixture-prs "$fx/prs-mixed.json" --fixture-decisions "$fx/decisions.json" 2>"$tmp/d.err"; rc=$?
+if [ "$rc" = 0 ] && grep -qi "falling back" "$tmp/d.err" && grep -qi '<!doctype html>' "$out_d" && grep -q "PRs pending" "$out_d"; then ok d-artifact-fallback; else bad d-artifact-fallback; echo "  rc=$rc"; fi
+
+# (f) artifact sink success: stub publishes the fragment, no local page written, exit 0
+cat > "$tmp/pubok" <<STUB
+#!/usr/bin/env bash
+cat > "$tmp/pubok.in"
+echo "https://claude.ai/artifact/ABC"
+STUB
+chmod +x "$tmp/pubok"
+out_f="$tmp/f.html"
+XDG_CONFIG_HOME="$tmp/cfgf" CLAUDE_BIN="$tmp/pubok" RECOMMEND_TIMEOUT=5 bash "$here/refresh.sh" --sink artifact --out "$out_f" \
+  --fixture-prs "$fx/prs-mixed.json" --fixture-decisions "$fx/decisions.json" 2>/dev/null; rc=$?
+if [ "$rc" = 0 ] && [ ! -e "$out_f" ] && grep -q "PRs pending" "$tmp/pubok.in" && ! grep -qi '<!doctype' "$tmp/pubok.in"; then ok f-artifact-success-fragment; else bad f-artifact-success-fragment; echo "  rc=$rc"; fi
 
 exit $fail
