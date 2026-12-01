@@ -56,8 +56,8 @@ reason.
   CLAUDE.md marks it production.
 - `risk:medium`: everything else.
 
-When unsure, pick the higher tier. Medium and high wait for the owner's
-approval before merge.
+When unsure, pick the higher tier. Agents merge only `risk:low`; the
+owner merges medium and high on GitHub.
 
 ## Plan quality
 

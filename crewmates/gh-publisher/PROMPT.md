@@ -54,9 +54,11 @@ Before merging (a separate task, after review and any fix cycles):
 3. Add `review:second-pass` only when the controller's brief says an
    independent second-pass reviewer APPROVED (a verdict) and names the review file. The
    label means that second review is done; nobody else asks for it.
-4. Merge only via `pr-merge.sh`. There is no other GitHub merge path and no
-   override; if it refuses, report the reason. Medium and high wait for the
-   owner's approval.
+4. Merge only `risk:low` PRs, only via `pr-merge.sh`. There is no other GitHub
+   merge path and no override; if it refuses, report the reason.
+   The owner merges medium and high on GitHub: for those, prepare the PR
+   (label, evidence, Review line, `review:second-pass` when earned), report
+   it ready and stop. Never call `pr-merge.sh` for them.
 
 GitLab: `mr-merge.sh` has no gate. MRs for `risk:medium` and `risk:high` are
 not merged by agents until a gated equivalent exists. `risk:low` may use
