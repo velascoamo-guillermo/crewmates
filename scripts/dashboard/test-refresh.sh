@@ -40,6 +40,15 @@ if [ "$rc" = 0 ] && [ -s "$out_c" ] && grep -q "PRs pending" "$out_c" && [ "$el"
 if grep -q 'class="why"' "$out"; then ok c2-recs-present; else bad c2-recs-present; fi
 if ! grep -q 'class="why"' "$out_c"; then ok c3-recs-empty-on-timeout; else bad c3-recs-empty-on-timeout; fi
 
+# (e) recommend child must not inherit the caller's stdin (tty when run manually).
+# Caller stdin is an open pipe that never closes; stub exits 7 unless its stdin hits EOF (/dev/null).
+printf '#!/usr/bin/env bash\nread -t 2 x; [ $? -eq 1 ] || exit 7\necho "{\\"options\\":[\\"x\\",\\"y\\"],\\"preferred\\":0,\\"why\\":\\"w\\"}"\n' > "$tmp/stdin-stub"
+chmod +x "$tmp/stdin-stub"
+out_e="$tmp/e.html"
+sleep 8 | CLAUDE_BIN="$tmp/stdin-stub" bash "$here/refresh.sh" --out "$out_e" \
+  --fixture-prs "$fx/prs-mixed.json" --fixture-decisions "$fx/decisions.json" 2>/dev/null
+if grep -q 'class="why"' "$out_e"; then ok e-recommend-stdin-detached; else bad e-recommend-stdin-detached; fi
+
 # (d) artifact sink stub fails non-zero
 bash "$here/refresh.sh" --sink artifact --out "$tmp/d.html" --fixture-prs "$fx/prs-mixed.json" 2>"$tmp/d.err"; rc=$?
 if [ "$rc" != 0 ] && grep -q "not yet wired" "$tmp/d.err"; then ok d; else bad d; fi

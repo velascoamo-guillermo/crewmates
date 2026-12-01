@@ -44,7 +44,7 @@ tmo="${RECOMMEND_TIMEOUT:-60}"
 empty='{"byRef":{}}'
 echo "$empty" > "$work/recs.json"
 set -m
-bash "$here/recommend.sh" "$work/data.json" > "$work/recs.try" 2>/dev/null &
+bash "$here/recommend.sh" "$work/data.json" > "$work/recs.try" 2>/dev/null </dev/null &
 rpid=$!
 (
   sleep "$tmo"
