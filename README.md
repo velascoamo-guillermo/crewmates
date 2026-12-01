@@ -34,18 +34,39 @@ scripts/generate-adapters.ts # emits per-harness agent files
 
 ## Setup on a new machine
 
+Fresh machine: the clone you run `setup.sh` from stays on `main`, always. It
+is the checkout agents execute scripts from.
+
 ```bash
-git clone git@github.com:velascoamo-guillermo/crewmates.git
-cd crewmates
-git worktree add ../crewmates-main main   # or: a second clone, kept on main
-cd ../crewmates-main && ./setup.sh        # run setup from the main worktree
+git clone git@github.com:velascoamo-guillermo/crewmates.git crewmates-main
+cd crewmates-main && ./setup.sh
+# feature work happens in a separate worktree, never in this checkout:
+git worktree add -b <branch> ../crewmates origin/main
 ```
+
+Existing machine whose clone sits on a feature branch: the simplest correct
+fix is a separate clone that stays on `main`.
+
+```bash
+git clone git@github.com:velascoamo-guillermo/crewmates.git crewmates-main
+# setup.sh never rewrites an existing CREWMATES_HOME: edit the line in ~/.zshrc
+# to point at the new clone, then:
+cd crewmates-main && ./setup.sh
+```
+
+(`git -C <clone> worktree add ../crewmates-main main` only works if no other
+worktree has `main` checked out. A detached worktree can't `pull`, so don't
+use one.)
 
 Requires `bun` and an authenticated `gh`. The script generates adapters and adds
 `CREWMATES_HOME` to `~/.zshrc` (idempotent). It writes the path of the checkout
-it runs from and never rewrites an existing entry, so run it from the main
-worktree. Do feature work in a separate checkout (`crewmates`), and keep the
-main worktree current with `git -C "$CREWMATES_HOME" pull --ff-only`.
+it runs from and never rewrites an existing entry. Keep the main checkout
+current, and regenerate so the installed adapters don't go stale (`doctor.sh`
+reports stale adapters):
+
+```bash
+git -C "$CREWMATES_HOME" pull --ff-only && (cd "$CREWMATES_HOME" && bun run generate)
+```
 
 Health check anytime: `./doctor.sh`, run from the main worktree (it warns when
 `CREWMATES_HOME` differs from the checkout it runs in) — verifies tools, auth, skill symlinks, and
@@ -78,7 +99,7 @@ export CREWMATES_HOME="$HOME/Documents/Projects/crewmates-main"
 It must point at the `main` worktree, not at a checkout where you develop:
 agents run these scripts, including the merge gate, from there, so a feature
 branch must never be the code they execute. Update it with
-`git -C "$CREWMATES_HOME" pull --ff-only`.
+`git -C "$CREWMATES_HOME" pull --ff-only && (cd "$CREWMATES_HOME" && bun run generate)`.
 
 | Script | Does |
 |---|---|
@@ -142,7 +163,7 @@ controller arranges it; gh-publisher adds the label, nobody else asks for it.
 match. Built-in globs cover migrations, `*.sql`, `.github/`, infra/k8s/terraform,
 auth, secrets, `.env`, fastlane, `Podfile.lock`. A repo replaces them with
 `.crewmates/risk-high-paths` (one glob per line, `#` comments); `--config`
-points at another file. Exit 2 on usage errors or a bad base ref / git failure.
+points at another file. Exit 2 on usage errors or a bad base ref / git failure / missing `--config` file.
 
 **The merge gate.** `pr-merge.sh` reads one `gh pr view` snapshot and refuses
 (exit 3, nothing merged, no override flag) unless:
