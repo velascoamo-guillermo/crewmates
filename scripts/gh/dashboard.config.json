@@ -2,5 +2,11 @@
   {"repo": "shipyard", "board": 4},
   {"repo": "Home", "board": 8},
   {"repo": "portfolio", "board": 9},
-  {"repo": "session-router", "board": 10}
+  {"repo": "session-router", "board": 10},
+  {"repo": "noctiluca"},
+  {"repo": "crewmates"},
+  {"repo": "baena-tribute"},
+  {"repo": "jdlopez-portfolio"},
+  {"repo": "mpvelasco-portfolio"},
+  {"repo": "chat-crdt"}
 ]
