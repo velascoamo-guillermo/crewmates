@@ -29,6 +29,19 @@ eq "no CI, empty review -> needs you" "$(bucket 33)" "needs you"
 eq "shape keys" "$(jq -r '.repos[0].prs[0] | keys | join(",")' <<<"$out")" "bucket,isDraft,number,title"
 eq "has generatedAt" "$(jq -r 'has("generatedAt")' <<<"$out")" "true"
 
+# decision candidates (fixture mode)
+dout=$("$SCRIPT" --fixture-decisions "$HERE/fixtures/decisions.json" 2>"$T/err"); rc=$?
+eq "decisions fixture exits 0" "$rc" "0"
+for k in blocked-issue changes-requested awaiting-merge; do
+  eq "kind $k appears once" "$(jq -r --arg k "$k" '[.decisions[] | select(.kind==$k)] | length' <<<"$dout")" "1"
+done
+eq "total decisions (failing-CI approved PR excluded)" "$(jq -r '.decisions | length' <<<"$dout")" "3"
+eq "all contexts non-empty" "$(jq -r '[.decisions[] | .context | length > 0] | all' <<<"$dout")" "true"
+eq "decision shape keys" "$(jq -r '.decisions[0] | keys | join(",")' <<<"$dout")" "context,kind,ref,repo,title"
+eq "context has comment text" "$(jq -r '.decisions[] | select(.kind=="blocked-issue") | .context | contains("approve the renewal")' <<<"$dout")" "true"
+eq "context has linked ref" "$(jq -r '.decisions[] | select(.kind=="blocked-issue") | .context | contains("#41")' <<<"$dout")" "true"
+eq "prs fixture still has decisions array" "$(jq -r '.decisions | type' <<<"$("$SCRIPT" --fixture-prs "$HERE/fixtures/prs-mixed.json")")" "array"
+
 # a failing repo must not abort the run: fake gh that fails for repo "bad"
 mkdir -p "$T/bin"
 cat >"$T/bin/gh" <<'GH'

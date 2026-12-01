@@ -1,0 +1,17 @@
+{
+  "issues": [
+    {"number": 40, "title": "Signing cert expired", "body": "Blocked on Apple Developer access. See #41 for the renewal PR.",
+     "comments": [{"body": "Waiting for Guille to approve the renewal."}]}
+  ],
+  "prs": [
+    {"number": 41, "title": "feat: renew signing", "body": "Renews certs. Fixes #40.", "comments": [{"body": "Please split the keychain change out."}],
+     "reviewDecision": "CHANGES_REQUESTED", "mergeable": "MERGEABLE",
+     "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}]},
+    {"number": 42, "title": "fix: retry flaky upload", "body": "Adds retry with backoff.", "comments": [{"body": "LGTM, CI green."}],
+     "reviewDecision": "APPROVED", "mergeable": "MERGEABLE",
+     "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "SUCCESS"}]},
+    {"number": 43, "title": "chore: bump deps", "body": "Routine bump.", "comments": [],
+     "reviewDecision": "APPROVED", "mergeable": "MERGEABLE",
+     "statusCheckRollup": [{"status": "COMPLETED", "conclusion": "FAILURE"}]}
+  ]
+}
