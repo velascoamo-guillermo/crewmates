@@ -93,8 +93,8 @@ while IFS= read -r repo; do
   prsf="$work/prs.json" issf="$work/issues.json"
   derr=""
   if gh pr list --repo "$owner/$repo" --state open --limit 100 \
-      --json number,title,isDraft,reviewDecision,mergeable,statusCheckRollup,body,comments >"$prsf" 2>"$errf"; then
-    entry=$(jq -c --arg repo "$repo" "{repo: \$repo, prs: ($BUCKET_JQ)}" "$prsf")
+      --json number,title,isDraft,reviewDecision,mergeable,statusCheckRollup,body,comments >"$prsf" 2>"$errf" \
+    && entry=$(jq -c --arg repo "$repo" "{repo: \$repo, prs: ($BUCKET_JQ)}" "$prsf" 2>"$errf"); then
     # Issue and PR decisions are isolated: a failing query drops only its own
     # half and is reported on the repo entry as decisionsError.
     if ! gh issue list --repo "$owner/$repo" --label blocked --state open --limit 100 \

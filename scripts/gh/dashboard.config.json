@@ -1,6 +1,6 @@
 [
   {"repo": "shipyard", "board": 4},
-  {"repo": "home", "board": 8},
+  {"repo": "Home", "board": 8},
   {"repo": "portfolio", "board": 9},
   {"repo": "session-router", "board": 10}
 ]

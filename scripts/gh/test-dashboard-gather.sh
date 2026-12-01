@@ -78,4 +78,18 @@ eq "failing-issues repo still has prs" "$(jq -r '.repos[0].prs | length' <<<"$ou
 eq "other repo unaffected" "$(jq -c '[.decisions[] | select(.repo=="fine") | .kind] | sort' <<<"$out")" '["blocked-issue","changes-requested"]'
 eq "other repo has no decisionsError" "$(jq -r '.repos[1] | has("decisionsError")' <<<"$out")" "false"
 
+# malformed PR JSON with exit 0 must isolate to that repo, not abort the run
+cat >"$T/bin/gh" <<'GH'
+#!/usr/bin/env bash
+if [[ "$1 $2" == "issue list" ]]; then echo '[]'; exit 0; fi
+if [[ "$*" == *"/garbled"* ]]; then echo 'not json {'; exit 0; fi
+echo '[]'
+GH
+echo '[{"repo":"garbled","board":1},{"repo":"fine","board":2}]' >"$T/cfg3.json"
+out=$(PATH="$T/bin:$PATH" "$SCRIPT" --config "$T/cfg3.json" 2>/dev/null); rc=$?
+eq "malformed PR json exits 0" "$rc" "0"
+eq "malformed repo has error" "$(jq -r '.repos[0] | has("error")' <<<"$out")" "true"
+eq "malformed repo has empty prs" "$(jq -r '.repos[0].prs | length' <<<"$out")" "0"
+eq "repo after malformed one still reported" "$(jq -r '.repos[1] | "\(.repo):\(.prs|length):\(has("error"))"' <<<"$out")" "fine:0:false"
+
 [[ $fails -eq 0 ]] && { echo "all passed"; exit 0; } || { echo "$fails failed"; exit 1; }
