@@ -5,5 +5,10 @@
   {"number":4,"title":"awaiting review, green","isDraft":false,"reviewDecision":"REVIEW_REQUIRED","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"}]},
   {"number":5,"title":"checks still running","isDraft":false,"reviewDecision":"APPROVED","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"SUCCESS"},{"status":"IN_PROGRESS","conclusion":""}]},
   {"number":6,"title":"ci failing","isDraft":true,"reviewDecision":"","mergeable":"MERGEABLE","statusCheckRollup":[{"status":"COMPLETED","conclusion":"FAILURE"}]},
+  {"number":7,"title":"statuscontext failure","isDraft":false,"reviewDecision":"APPROVED","mergeable":"MERGEABLE","statusCheckRollup":[{"__typename":"StatusContext","state":"FAILURE"}]},
+  {"number":8,"title":"statuscontext success approved","isDraft":false,"reviewDecision":"APPROVED","mergeable":"MERGEABLE","statusCheckRollup":[{"__typename":"StatusContext","state":"SUCCESS"},{"__typename":"CheckRun","status":"COMPLETED","conclusion":"SKIPPED"}]},
+  {"number":9,"title":"changes requested and ci failing","isDraft":false,"reviewDecision":"CHANGES_REQUESTED","mergeable":"MERGEABLE","statusCheckRollup":[{"__typename":"CheckRun","status":"COMPLETED","conclusion":"FAILURE"}]},
+  {"number":10,"title":"conflicting and changes requested","isDraft":false,"reviewDecision":"CHANGES_REQUESTED","mergeable":"CONFLICTING","statusCheckRollup":[]},
+  {"number":11,"title":"statuscontext pending","isDraft":false,"reviewDecision":"APPROVED","mergeable":"MERGEABLE","statusCheckRollup":[{"__typename":"StatusContext","state":"PENDING"}]},
   {"number":33,"title":"no ci, no review decision","isDraft":false,"reviewDecision":"","mergeable":"MERGEABLE","statusCheckRollup":[]}
 ]

@@ -25,8 +25,15 @@ done
 BUCKET_JQ='
   map(
     (.statusCheckRollup // []) as $c
-    | ($c | any(.conclusion as $k | ["FAILURE","TIMED_OUT","CANCELLED","STARTUP_FAILURE","ACTION_REQUIRED"] | index($k))) as $failing
-    | ($c | length > 0 and any(.status != "COMPLETED")) as $pending
+    | ($c | any(
+        (.conclusion as $k | ["FAILURE","CANCELLED","TIMED_OUT","ACTION_REQUIRED","STALE"] | index($k))
+        or (.state as $s | ["FAILURE","ERROR"] | index($s))
+      )) as $failing
+    | ($c | all(
+        ((.status == "COMPLETED") and (.conclusion as $k | ["SUCCESS","NEUTRAL","SKIPPED"] | index($k)))
+        or (.state == "SUCCESS")
+      )) as $green
+    | ($c | length > 0 and ($failing | not) and ($green | not)) as $pending
     | {number, title, isDraft,
        bucket: (
          if .mergeable == "CONFLICTING" or $failing then "BLOCKER"
@@ -45,16 +52,17 @@ fi
 
 [[ -r "$config" ]] || { echo "dashboard-gather: cannot read $config" >&2; exit 2; }
 repos_json="[]"
+errf="$(mktemp)"
+trap 'rm -f "$errf"' EXIT
 while IFS= read -r repo; do
-  if raw=$(gh pr list --repo "$owner/$repo" --state open \
-      --json number,title,isDraft,reviewDecision,mergeable,statusCheckRollup 2>"${TMPDIR:-/tmp}/dashboard-gather.err.$$"); then
+  if raw=$(gh pr list --repo "$owner/$repo" --state open --limit 100 \
+      --json number,title,isDraft,reviewDecision,mergeable,statusCheckRollup 2>"$errf"); then
     entry=$(jq -n --arg repo "$repo" --argjson prs "$(jq "$BUCKET_JQ" <<<"$raw")" '{repo: $repo, prs: $prs}')
   else
-    msg=$(tr '\n' ' ' <"${TMPDIR:-/tmp}/dashboard-gather.err.$$")
+    msg=$(tr '\n' ' ' <"$errf")
     echo "dashboard-gather: $owner/$repo failed: $msg" >&2
     entry=$(jq -n --arg repo "$repo" --arg err "${msg:-gh failed}" '{repo: $repo, error: $err, prs: []}')
   fi
-  rm -f "${TMPDIR:-/tmp}/dashboard-gather.err.$$"
   repos_json=$(jq -c --argjson e "$entry" '. + [$e]' <<<"$repos_json")
 done < <(jq -r '.[].repo' "$config")
 
