@@ -28,14 +28,34 @@ else
   prompt="Use your Artifact tool to CREATE a new private Artifact (create, not update). The complete page content is provided on stdin: publish it verbatim as the artifact HTML, skeleton-less (no doctype/html/head/body). Reply with only the resulting artifact URL."
 fi
 
-out="$("$claude_bin" -p "$prompt" < "$html")" || {
-  echo "artifact-sink: publish failed" >&2
+# Bash-native watchdog (macOS has no timeout): own process group via set -m, kill it on timeout.
+tmo="${ARTIFACT_TIMEOUT:-120}"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+set -m
+"$claude_bin" -p "$prompt" < "$html" > "$work/out" 2>/dev/null &
+cpid=$!
+( sleep "$tmo"; kill -TERM -- "-$cpid" 2>/dev/null || true ) >/dev/null 2>&1 &
+wpid=$!
+rc=0
+wait "$cpid" 2>/dev/null || rc=$?
+kill -TERM -- "-$wpid" 2>/dev/null || kill "$wpid" 2>/dev/null || true
+wait "$wpid" 2>/dev/null || true
+set +m
+if [ "$rc" -ne 0 ]; then
+  echo "artifact-sink: publish failed or timed out (rc=$rc)" >&2
   exit 1
-}
+fi
+out="$(cat "$work/out")"
 
 url="$(printf '%s\n' "$out" | grep -Eo "$url_re" | head -n1 || true)"
 if [ -z "$url" ]; then
   echo "artifact-sink: publish returned no artifact URL" >&2
+  exit 1
+fi
+
+if [ -n "$stored" ] && [ "$url" != "$stored" ]; then
+  echo "artifact-sink: update returned $url, expected $stored" >&2
   exit 1
 fi
 

@@ -80,8 +80,8 @@ case "$sink" in
     write_local
     ;;
   artifact)
-    bun "$here/render.ts" --fragment "$work/data.json" "$work/recs.json" > "$work/fragment.html"
-    if [ -s "$work/fragment.html" ] && bash "$here/artifact-sink.sh" "$work/fragment.html" </dev/null; then
+    if bun "$here/render.ts" --fragment "$work/data.json" "$work/recs.json" > "$work/fragment.html" \
+       && [ -s "$work/fragment.html" ] && bash "$here/artifact-sink.sh" "$work/fragment.html" </dev/null; then
       echo "refresh: published to artifact" >&2
     else
       echo "refresh: warning: artifact sink failed; falling back to local sink" >&2

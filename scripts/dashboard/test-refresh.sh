@@ -68,4 +68,23 @@ XDG_CONFIG_HOME="$tmp/cfgf" CLAUDE_BIN="$tmp/pubok" RECOMMEND_TIMEOUT=5 bash "$h
   --fixture-prs "$fx/prs-mixed.json" --fixture-decisions "$fx/decisions.json" 2>/dev/null; rc=$?
 if [ "$rc" = 0 ] && [ ! -e "$out_f" ] && grep -q "PRs pending" "$tmp/pubok.in" && ! grep -qi '<!doctype' "$tmp/pubok.in"; then ok f-artifact-success-fragment; else bad f-artifact-success-fragment; echo "  rc=$rc"; fi
 
+# (g) hanging publisher: ARTIFACT_TIMEOUT kills it, local fallback page written, exit 0
+printf '#!/usr/bin/env bash\nsleep 30\n' > "$tmp/pubslow"; chmod +x "$tmp/pubslow"
+out_g="$tmp/g.html"
+start=$SECONDS
+XDG_CONFIG_HOME="$tmp/cfgg" CLAUDE_BIN="$tmp/pubslow" RECOMMEND_TIMEOUT=1 ARTIFACT_TIMEOUT=1 bash "$here/refresh.sh" --sink artifact --out "$out_g" \
+  --fixture-prs "$fx/prs-mixed.json" --fixture-decisions "$fx/decisions.json" 2>/dev/null; rc=$?
+el=$((SECONDS - start))
+if [ "$rc" = 0 ] && grep -qi '<!doctype html>' "$out_g" && [ "$el" -lt 25 ]; then ok g-artifact-timeout-fallback; else bad g-artifact-timeout-fallback; echo "  rc=$rc elapsed=$el"; fi
+
+# (h) fragment render failure falls back to local full-doc render instead of aborting
+real_bun="$(command -v bun)"
+mkdir -p "$tmp/bunbin"
+printf '#!/usr/bin/env bash\nfor a in "$@"; do [ "$a" = "--fragment" ] && exit 9; done\nexec "%s" "$@"\n' "$real_bun" > "$tmp/bunbin/bun"
+chmod +x "$tmp/bunbin/bun"
+out_h="$tmp/h.html"
+PATH="$tmp/bunbin:$PATH" XDG_CONFIG_HOME="$tmp/cfgh" CLAUDE_BIN="$tmp/pubok" RECOMMEND_TIMEOUT=5 bash "$here/refresh.sh" --sink artifact --out "$out_h" \
+  --fixture-prs "$fx/prs-mixed.json" --fixture-decisions "$fx/decisions.json" 2>/dev/null; rc=$?
+if [ "$rc" = 0 ] && grep -qi '<!doctype html>' "$out_h"; then ok h-fragment-render-failure-fallback; else bad h-fragment-render-failure-fallback; echo "  rc=$rc"; fi
+
 exit $fail
