@@ -84,29 +84,38 @@ if [[ -n "$fixture" || -n "$dfixture" ]]; then
 fi
 
 [[ -r "$config" ]] || { echo "dashboard-gather: cannot read $config" >&2; exit 2; }
-repos_json="[]" decisions_json="[]"
-errf="$(mktemp)"
-trap 'rm -f "$errf"' EXIT
+work="$(mktemp -d)"
+errf="$work/err"
+trap 'rm -rf "$work"' EXIT
+: >"$work/repos.ndjson"; : >"$work/decisions.ndjson"
+# Payloads (bodies + comments for up to 100 PRs) go through temp files, never argv.
 while IFS= read -r repo; do
-  if raw=$(gh pr list --repo "$owner/$repo" --state open --limit 100 \
-      --json number,title,isDraft,reviewDecision,mergeable,statusCheckRollup,body,comments 2>"$errf"); then
-    entry=$(jq -n --arg repo "$repo" --argjson prs "$(jq "$BUCKET_JQ" <<<"$raw")" '{repo: $repo, prs: $prs}')
-    # A failed issue query only drops this repo's decisions; it never aborts the run.
-    if issues=$(gh issue list --repo "$owner/$repo" --label blocked --state open --limit 100 \
-        --json number,title,body,comments 2>"$errf"); then
-      d=$(jq -nc --arg repo "$repo" --argjson issues "$issues" --argjson prs "$raw" \
-        "{repo: \$repo, issues: \$issues, prs: \$prs} | $DECISIONS_JQ")
-      decisions_json=$(jq -c --argjson d "$d" '. + $d' <<<"$decisions_json")
-    else
-      echo "dashboard-gather: $owner/$repo issue list failed: $(tr '\n' ' ' <"$errf")" >&2
+  prsf="$work/prs.json" issf="$work/issues.json"
+  derr=""
+  if gh pr list --repo "$owner/$repo" --state open --limit 100 \
+      --json number,title,isDraft,reviewDecision,mergeable,statusCheckRollup,body,comments >"$prsf" 2>"$errf"; then
+    entry=$(jq -c --arg repo "$repo" "{repo: \$repo, prs: ($BUCKET_JQ)}" "$prsf")
+    # Issue and PR decisions are isolated: a failing query drops only its own
+    # half and is reported on the repo entry as decisionsError.
+    if ! gh issue list --repo "$owner/$repo" --label blocked --state open --limit 100 \
+        --json number,title,body,comments >"$issf" 2>"$errf"; then
+      derr="issue list failed: $(tr '\n' ' ' <"$errf")"
+      echo "dashboard-gather: $owner/$repo $derr" >&2
+      echo '[]' >"$issf"
     fi
+    if ! jq -nc --arg repo "$repo" --slurpfile i "$issf" --slurpfile p "$prsf" \
+        "{repo: \$repo, issues: \$i[0], prs: \$p[0]} | $DECISIONS_JQ" >>"$work/decisions.ndjson" 2>"$errf"; then
+      derr="${derr:+$derr; }decision build failed: $(tr '\n' ' ' <"$errf")"
+      echo "dashboard-gather: $owner/$repo $derr" >&2
+    fi
+    [[ -z "$derr" ]] || entry=$(jq -c --arg e "$derr" '. + {decisionsError: $e}' <<<"$entry")
   else
     msg=$(tr '\n' ' ' <"$errf")
     echo "dashboard-gather: $owner/$repo failed: $msg" >&2
-    entry=$(jq -n --arg repo "$repo" --arg err "${msg:-gh failed}" '{repo: $repo, error: $err, prs: []}')
+    entry=$(jq -nc --arg repo "$repo" --arg err "${msg:-gh failed}" '{repo: $repo, error: $err, prs: []}')
   fi
-  repos_json=$(jq -c --argjson e "$entry" '. + [$e]' <<<"$repos_json")
+  echo "$entry" >>"$work/repos.ndjson"
 done < <(jq -r '.[].repo' "$config")
 
-jq -n --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --argjson repos "$repos_json" --argjson decisions "$decisions_json" \
-  '{generatedAt: $now, repos: $repos, decisions: $decisions}'
+jq -n --arg now "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --slurpfile repos "$work/repos.ndjson" --slurpfile d "$work/decisions.ndjson" \
+  '{generatedAt: $now, repos: $repos, decisions: ($d | add // [])}'

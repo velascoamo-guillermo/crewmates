@@ -40,6 +40,10 @@ eq "all contexts non-empty" "$(jq -r '[.decisions[] | .context | length > 0] | a
 eq "decision shape keys" "$(jq -r '.decisions[0] | keys | join(",")' <<<"$dout")" "context,kind,ref,repo,title"
 eq "context has comment text" "$(jq -r '.decisions[] | select(.kind=="blocked-issue") | .context | contains("approve the renewal")' <<<"$dout")" "true"
 eq "context has linked ref" "$(jq -r '.decisions[] | select(.kind=="blocked-issue") | .context | contains("#41")' <<<"$dout")" "true"
+kref() { jq -c --arg k "$1" '[.decisions[] | select(.kind==$k) | .ref]' <<<"$dout"; }
+eq "blocked-issue ref" "$(kref blocked-issue)" "[40]"
+eq "changes-requested ref" "$(kref changes-requested)" "[41]"
+eq "awaiting-merge refs" "$(kref awaiting-merge)" "[42]"
 eq "prs fixture still has decisions array" "$(jq -r '.decisions | type' <<<"$("$SCRIPT" --fixture-prs "$HERE/fixtures/prs-mixed.json")")" "array"
 
 # a failing repo must not abort the run: fake gh that fails for repo "bad"
@@ -55,5 +59,23 @@ out=$(PATH="$T/bin:$PATH" "$SCRIPT" --config "$T/cfg.json" 2>/dev/null); rc=$?
 eq "failing repo exits 0" "$rc" "0"
 eq "failing repo has error" "$(jq -r '.repos[0] | has("error")' <<<"$out")" "true"
 eq "next repo still reported" "$(jq -r '.repos[1] | "\(.repo):\(.prs|length)"' <<<"$out")" "good:0"
+
+# issue-list failure must not drop that repo's PR decisions, and must be visible
+cat >"$T/bin/gh" <<'GH'
+#!/usr/bin/env bash
+if [[ "$1 $2" == "issue list" ]]; then
+  if [[ "$*" == *"/noissues"* ]]; then echo "issues disabled" >&2; exit 1; fi
+  echo '[{"number":7,"title":"blocked thing","body":"b","comments":[]}]'; exit 0
+fi
+echo '[{"number":9,"title":"pr nine","body":"x","comments":[],"isDraft":false,"reviewDecision":"CHANGES_REQUESTED","mergeable":"MERGEABLE","statusCheckRollup":[]}]'
+GH
+echo '[{"repo":"noissues","board":1},{"repo":"fine","board":2}]' >"$T/cfg2.json"
+out=$(PATH="$T/bin:$PATH" "$SCRIPT" --config "$T/cfg2.json" 2>/dev/null); rc=$?
+eq "issue failure exits 0" "$rc" "0"
+eq "failing-issues repo keeps PR decision" "$(jq -c '[.decisions[] | select(.repo=="noissues") | .kind]' <<<"$out")" '["changes-requested"]'
+eq "failing-issues repo carries decisionsError" "$(jq -r '.repos[0] | .decisionsError | contains("issue list failed")' <<<"$out")" "true"
+eq "failing-issues repo still has prs" "$(jq -r '.repos[0].prs | length' <<<"$out")" "1"
+eq "other repo unaffected" "$(jq -c '[.decisions[] | select(.repo=="fine") | .kind] | sort' <<<"$out")" '["blocked-issue","changes-requested"]'
+eq "other repo has no decisionsError" "$(jq -r '.repos[1] | has("decisionsError")' <<<"$out")" "false"
 
 [[ $fails -eq 0 ]] && { echo "all passed"; exit 0; } || { echo "$fails failed"; exit 1; }
