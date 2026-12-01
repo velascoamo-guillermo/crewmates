@@ -21,22 +21,6 @@ else
   echo "CREWMATES_HOME already in $ZSHRC"
 fi
 
-# Symlink skills into ~/.claude/skills (loaded on demand by description match)
-SKILLS_DIR="$HOME/.claude/skills"
-if [[ -d skills ]]; then
-  mkdir -p "$SKILLS_DIR"
-  for skill in skills/*/; do
-    name=$(basename "$skill")
-    target="$SKILLS_DIR/$name"
-    if [[ -L "$target" || ! -e "$target" ]]; then
-      ln -sfn "$(pwd)/skills/$name" "$target"
-      echo "linked skill: $name"
-    else
-      echo "skip skill $name: $target exists and is not a symlink" >&2
-    fi
-  done
-fi
-
 # Wire ticket-loop hooks into ~/.claude/settings.json (validated, atomic,
 # timestamped backup). Refuses to touch an invalid settings file.
 SETTINGS="$HOME/.claude/settings.json"
@@ -46,4 +30,4 @@ else
   echo "skip hooks: jq not installed" >&2
 fi
 
-echo "done: adapters in ~/.claude/agents and ~/.config/opencode/agent; skills in ~/.claude/skills; hooks in $SETTINGS"
+echo "done: adapters in ~/.claude/agents and ~/.config/opencode/agent; hooks in $SETTINGS"

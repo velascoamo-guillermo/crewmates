@@ -3,7 +3,7 @@ set -uo pipefail
 
 # doctor.sh — verify the crewmates toolkit is healthy on this machine.
 #
-# Checks: required tools, CREWMATES_HOME, skill symlinks, script permissions,
+# Checks: required tools, CREWMATES_HOME, script permissions,
 # and adapter staleness (source edited but `bun run generate` not re-run).
 # Exit 0 = healthy (warnings allowed), 1 = at least one failure.
 
@@ -34,19 +34,6 @@ fi
 echo "scripts"
 nonexec=$(find scripts -name '*.sh' ! -perm -u+x | wc -l | tr -d ' ')
 if [[ "$nonexec" -eq 0 ]]; then ok "all scripts executable"; else fail "$nonexec script(s) not executable — run: chmod +x scripts/**/*.sh"; fi
-
-echo "skills"
-for skill in skills/*/; do
-  name=$(basename "$skill")
-  target="$HOME/.claude/skills/$name"
-  if [[ -L "$target" && "$(readlink "$target")" == "$(pwd)/skills/$name" ]]; then
-    ok "skill linked: $name"
-  elif [[ -e "$target" ]]; then
-    fail "skill $name: $target exists but is not a symlink to this repo — run ./setup.sh"
-  else
-    fail "skill not linked: $name — run ./setup.sh"
-  fi
-done
 
 echo "adapters"
 if command -v bun >/dev/null 2>&1; then
