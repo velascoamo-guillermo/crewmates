@@ -1,0 +1,11 @@
+## setup.sh
+done: adapters in ~/.claude/agents and ~/.config/opencode/agent; hooks in /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-green/.claude/settings.json
+total 16
+drwxr-xr-x@ 5 guillermovelasco  wheel  160 Dec  1 19:46 .
+drwxr-xr-x@ 5 guillermovelasco  wheel  160 Dec  1 19:46 ..
+drwxr-xr-x@ 7 guillermovelasco  wheel  224 Dec  1 19:46 agents
+-rw-r--r--@ 1 guillermovelasco  wheel  643 Dec  1 19:46 settings.json
+-rw-r--r--@ 1 guillermovelasco  wheel    3 Dec  1 19:46 settings.json.bak.20261201194616
+## doctor
+0
+## grep

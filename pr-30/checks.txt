@@ -1,0 +1,12 @@
+ok   - implementer saves evidence files
+ok   - ui-qa saves evidence files
+ok   - unfilled template refused by pr-merge.sh (placeholder reason)
+ok   - filled template passes pr-merge.sh
+all passed
+---
+-- would write /Users/guillermovelasco/.config/opencode/agent/implementer.md
+-- would write /Users/guillermovelasco/.claude/agents/task-reviewer.md
+-- would write /Users/guillermovelasco/.config/opencode/agent/task-reviewer.md
+5 crewmate(s) -> claude-code: /Users/guillermovelasco/.claude/agents, opencode: /Users/guillermovelasco/.config/opencode/agent
+---
+shellcheck-ok

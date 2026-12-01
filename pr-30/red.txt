@@ -1,0 +1,54 @@
+## setup.sh (temp HOME)
+wrote /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.claude/agents/ui-qa.md
+wrote /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.config/opencode/agent/ui-qa.md
+wrote /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.claude/agents/implementer.md
+wrote /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.config/opencode/agent/implementer.md
+wrote /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.claude/agents/task-reviewer.md
+wrote /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.config/opencode/agent/task-reviewer.md
+5 crewmate(s) -> claude-code: /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.claude/agents, opencode: /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.config/opencode/agent
+added CREWMATES_HOME to /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.zshrc — restart your shell
+linked skill: cute-pastel-expo
+linked skill: cute-pastel-style
+linked skill: cute-pastel-swiftui
+linked skill: rn-haptics
+linked skill: rn-headers
+wired hooks in /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.claude/settings.json (backup: /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.claude/settings.json.bak.20261201194610)
+done: adapters in ~/.claude/agents and ~/.config/opencode/agent; skills in ~/.claude/skills; hooks in /private/tmp/claude-501/-Users-guillermovelasco-Documents-Projects/1ca6fbb6-cee4-458f-b41d-ef868208d2f7/scratchpad/evidence-29/home-red/.claude/settings.json
+## skills dir
+total 0
+lrwxr-xr-x@ 1 guillermovelasco  wheel  80 Dec  1 19:46 cute-pastel-expo -> /Users/guillermovelasco/Documents/Projects/crewmates-t29/skills/cute-pastel-expo
+lrwxr-xr-x@ 1 guillermovelasco  wheel  81 Dec  1 19:46 cute-pastel-style -> /Users/guillermovelasco/Documents/Projects/crewmates-t29/skills/cute-pastel-style
+lrwxr-xr-x@ 1 guillermovelasco  wheel  83 Dec  1 19:46 cute-pastel-swiftui -> /Users/guillermovelasco/Documents/Projects/crewmates-t29/skills/cute-pastel-swiftui
+lrwxr-xr-x@ 1 guillermovelasco  wheel  74 Dec  1 19:46 rn-haptics -> /Users/guillermovelasco/Documents/Projects/crewmates-t29/skills/rn-haptics
+lrwxr-xr-x@ 1 guillermovelasco  wheel  74 Dec  1 19:46 rn-headers -> /Users/guillermovelasco/Documents/Projects/crewmates-t29/skills/rn-headers
+## grep
+setup.sh:28:  for skill in skills/*/; do
+setup.sh:32:      ln -sfn "$(pwd)/skills/$name" "$target"
+doctor.sh:39:for skill in skills/*/; do
+doctor.sh:41:  target="$HOME/.claude/skills/$name"
+doctor.sh:42:  if [[ -L "$target" && "$(readlink "$target")" == "$(pwd)/skills/$name" ]]; then
+README.md:250:`skills/<name>/SKILL.md` — reusable knowledge, routed on demand: only the
+README.md:252:`setup.sh` symlinks each one into `~/.claude/skills/` (machine-global, every
+README.md:261:Organization: flat folders, `<domain>-<topic>` names (`rn-haptics`,
+skills/rn-haptics/SKILL.md:2:name: rn-haptics
+skills/rn-headers/SKILL.md:2:name: rn-headers
+skills/rn-headers/evals/evals.json:2:  "skill_name": "rn-headers",
+skills/cute-pastel-style/SKILL.md:2:name: cute-pastel-style
+skills/cute-pastel-style/SKILL.md:3:description: Use when a mobile UI should look cute, soft or pastel — gradient canvas, huge hero number, pastel pill chips, floating tab bar with a centre +, pastel tile grid — or when a request references a period-tracker, kawaii, candy, playful or "soft girl" app look, asks to match a pastel reference screenshot or video, or asks for the colour tokens, radii, spacing, shadow or accent rules behind that look. Platform-agnostic; pair with cute-pastel-swiftui or cute-pastel-expo.
+skills/cute-pastel-style/SKILL.md:77:SwiftUI: `cute-pastel-swiftui`. Expo / React Native: `cute-pastel-expo`. A
+skills/cute-pastel-swiftui/SKILL.md:2:name: cute-pastel-swiftui
+skills/cute-pastel-swiftui/SKILL.md:3:description: Use when building or restyling a SwiftUI or WidgetKit screen in the cute-pastel look — gradient canvas behind a List or Form, huge animated hero numeral, wrapping pill chip pickers, floating action button over a TabView, pastel tile grid, pressable pastel cards — or when a SwiftUI project needs pastel Palette colour tokens, contrast tests for them, or a spring press style for cards and chips.
+skills/cute-pastel-swiftui/SKILL.md:9:`cute-pastel-style` — read it first.** Colours here are named roles (`accent`,
+skills/cute-pastel-swiftui/references/canvas.md:5:`cute-pastel-style/references/components.md`).
+skills/cute-pastel-swiftui/references/navigation.md:170:(`cute-pastel-style/references/components.md` → Floating tab bar).
+skills/cute-pastel-swiftui/references/palette.md:19:    // Look every value up in cute-pastel-style/references/tokens.md —
+skills/cute-pastel-swiftui/references/palette.md:103:ends — full table in `cute-pastel-style/references/tokens.md` §4.
+skills/cute-pastel-expo/references/canvas.md:105:`rn-headers` skill for the header config itself, and change two things here:
+skills/cute-pastel-expo/references/canvas.md:114:Two conflicts with `rn-headers` that are only apparent conflicts:
+skills/cute-pastel-expo/references/canvas.md:123:  Keep it iOS-version-guarded as `rn-headers` says. Rule 2 still forbids a
+skills/cute-pastel-expo/references/canvas.md:181:max two per screen — see the `cute-pastel-style` skill
+skills/cute-pastel-expo/SKILL.md:2:name: cute-pastel-expo
+skills/cute-pastel-expo/SKILL.md:3:description: Use when building or restyling an Expo or React Native screen in the cute-pastel look — gradient canvas, huge animated hero numeral, pastel pill chips with spring press and selection haptics, floating pill tab bar with a raised centre action in Expo Router, pastel tile grid, pressable pastel cards — or when an RN project needs typed pastel light/dark token objects, expo-linear-gradient setup, or Reanimated worklet press feedback for those components.
+skills/cute-pastel-expo/SKILL.md:8:Building the cute-pastel components in Expo. **Tokens and rules live in the
+skills/cute-pastel-expo/SKILL.md:9:`cute-pastel-style` skill** — read its `SKILL.md`, `references/tokens.md` and
+skills/cute-pastel-expo/SKILL.md:29:   `rn-haptics`). This overrides the haptics row in `animate-expo`, which
