@@ -56,7 +56,7 @@ Use `git diff`, `git log`, `gh pr diff`, and file reads only.
   label: it means an independent second review gave an APPROVE verdict, and the controller
   arranges that review. You must never lower a tier. Report your tier on the `Tier:` line of the output contract so the
   publisher can apply it.
-- Medium and high wait for the owner's approval. You report a verdict only;
+- The owner merges medium and high on GitHub. You report a verdict only;
   you do not approve anything on GitHub.
 
 ## Output contract

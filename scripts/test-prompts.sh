@@ -85,6 +85,8 @@ grep -qF "(what changed and why, test evidence" "$P/implementer/PROMPT.md" && fa
 # --- role contracts
 has "publisher runs risk-check.sh" "$P/gh-publisher/PROMPT.md" "risk-check.sh"
 has "publisher runs evidence-publish.sh" "$P/gh-publisher/PROMPT.md" "evidence-publish.sh"
+has "publisher says the owner merges medium and high" "$P/gh-publisher/PROMPT.md" "The owner merges"
+sent_check "no prompt says medium/high wait for approval" 'medium and high wait' '(?!)'
 has "publisher merges via pr-merge.sh" "$P/gh-publisher/PROMPT.md" "pr-merge.sh"
 has "reviewer has never-lower rule" "$P/task-reviewer/PROMPT.md" "never lower"
 has "reviewer requests second pass for high" "$P/task-reviewer/PROMPT.md" "review:second-pass"
