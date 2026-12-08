@@ -48,6 +48,13 @@ jobs:
       - name: board-move tests
         run: ./scripts/gh/test-board-move.sh
 
+  buildq:
+    runs-on: macos-latest # buildq needs macOS /usr/bin/lockf
+    steps:
+      - uses: actions/checkout@v4
+      - name: buildq behaviour tests
+        run: ./scripts/ci/test-buildq.sh
+
   generator:
     runs-on: ubuntu-latest
     steps:
