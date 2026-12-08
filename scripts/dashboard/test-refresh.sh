@@ -17,7 +17,7 @@ CLAUDE_BIN="$tmp/fake" bash "$here/refresh.sh" --sink local --out "$out" \
   --fixture-prs "$fx/prs-mixed.json" --fixture-decisions "$fx/decisions.json" 2>"$tmp/a.err"; rc=$?
 if [ "$rc" = 0 ] && [ -s "$out" ] && grep -q "PRs pending" "$out" && grep -q "Decisions for you" "$out" \
    && grep -q "#33" "$out" \
-   && [ -z "$(ls "$tmp/sub/dir" | grep -v '^index.html$')" ]; then ok a; else bad a; fi
+   && [ -z "$(find "$tmp/sub/dir" -mindepth 1 ! -name index.html)" ]; then ok a; else bad a; fi
 
 # (b) gather repo-error still renders the "data unavailable" note
 mkdir -p "$tmp/bin"
