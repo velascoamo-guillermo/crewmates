@@ -47,4 +47,10 @@ mkfake 'echo "not json"'
 CLAUDE_BIN="$tmp/fake" bash "$here/recommend.sh" "$tmp/data.json" > "$tmp/d.json"
 if [ "$(jq -c . "$tmp/d.json")" = '{"byRef":{}}' ]; then ok d; else bad d; fi
 
+# (e) claude runs from RECOMMEND_CWD (created if missing), not the caller's cwd (launchd: /)
+mkfake 'echo "{\"options\":[\"x\",\"y\"],\"preferred\":0,\"why\":\"$PWD\"}"'
+rcwd="$tmp/state/projects-dashboard"
+(cd / && RECOMMEND_CWD="$rcwd" CLAUDE_BIN="$tmp/fake" bash "$here/recommend.sh" "$tmp/data.json") > "$tmp/e.json"
+if [ "$(jq -r '.byRef["a#1"].why' "$tmp/e.json")" = "$(cd "$rcwd" 2>/dev/null && pwd)" ]; then ok e; else bad e; fi
+
 exit $fail
