@@ -67,7 +67,9 @@ present in the MR body, the reviewer's verdict is APPROVE, and CI is green.
 Wait for CI only with `ci-wait.sh [pr]`. It waits on the workflow run's
 conclusion for the PR's head commit (so a job with `needs:` that does not exist
 yet cannot be missed), polls once a minute and stops by itself. Exit 0 = green,
-1 = a run failed or was cancelled, 2 = no run appeared, 124 = timeout. Do not
+1 = a run failed or was cancelled, 2 = no run appeared, 3 = the PR could not
+be read (rate limit, auth: not a CI result, don't send it to a fix cycle),
+124 = timeout. If a newer push cancels the runs, it follows the new head. Do not
 start `gh pr checks --watch`, `gh run watch` or your own sleep/until loop: their
 3–10 s polling used up the account's API quota, and a forgotten one runs for
 days. If you must look once, use a single `gh run view <id>`.
