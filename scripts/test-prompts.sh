@@ -98,7 +98,7 @@ cat >"$T/bin/gh" <<'FAKE'
 if [[ "$1 $2" == "pr view" ]]; then
   expr=""
   while [[ $# -gt 0 ]]; do [[ "$1" == "--jq" ]] && expr="$2"; shift; done
-  json="$(jq -n --rawfile b "$FX_BODY_FILE" '{labels: [{name: "risk:low"}], reviewDecision: "", body: $b, headRefOid: "abc"}')"
+  json="$(jq -n --rawfile b "$FX_BODY_FILE" '{labels: [{name: "risk:low"}], reviewDecision: "", body: $b, headRefOid: "abc", statusCheckRollup: [{conclusion: "SUCCESS"}]}')"
   jq -r "$expr" <<<"$json"; exit 0
 fi
 if [[ "$1 $2" == "pr merge" ]]; then echo merged >>"$GH_MERGE_LOG"; exit 0; fi

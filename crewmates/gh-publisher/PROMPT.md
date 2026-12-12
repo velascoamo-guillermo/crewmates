@@ -54,9 +54,10 @@ Before merging (a separate task, after review and any fix cycles):
    at merge).
 3. Merge only via `pr-merge.sh`. There is no other GitHub merge path and no
    override; if it refuses, report the reason. All tiers merge the same way:
-   the gate checks one `risk:*` label and a filled `## Evidence` section, and
-   GitHub itself refuses a PR that is not mergeable (red CI, conflicts). The
-   tier is an informational label; it never gates the merge.
+   the gate checks one `risk:*` label, a filled `## Evidence` section and
+   green CI on the head commit. It cannot see the reviewer's verdict, so merge
+   only when the controller says the verdict is APPROVE. The tier is an
+   informational label; it never gates the merge.
 
 GitLab: `mr-merge.sh` has no gate. Merge any tier with it once the evidence is
 present in the MR body, the reviewer's verdict is APPROVE, and CI is green.

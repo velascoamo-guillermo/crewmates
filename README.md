@@ -150,10 +150,11 @@ the same way, once the gate passes.
 | `risk:medium` | Everything else: ordinary features and bugfixes | Same |
 | `risk:high` | Auth, migrations, CI, infra, secrets, signing; data loss; payments; major dependency bumps; production projects | Same |
 
-`pr-merge.sh` enforces exactly one `risk:*` label and a filled `## Evidence`
-section (gate below); `gh pr merge` itself refuses a PR that is not mergeable
-(red CI, conflicts). Policy that agents follow but the script does not check: a
-reviewer APPROVE verdict and green CI before any merge. There is no owner-merge
+`pr-merge.sh` enforces exactly one `risk:*` label, a filled `## Evidence`
+section and green CI on the head commit (gate below). It checks CI itself
+because these repos have no branch protection, so GitHub alone would merge a
+red PR. Policy that agents follow but the script does not check: a reviewer
+APPROVE verdict before any merge. There is no owner-merge
 step and no `reviewDecision`/second-pass requirement — agents merge every tier.
 
 **Who sets the tier.** The planner sets it per task (when unsure, higher).
@@ -174,7 +175,9 @@ points at another file. Exit 2 on usage errors or a bad base ref / git failure /
 1. exactly one `risk:*` label is present, and it is low, medium or high;
 2. the body has a `## Evidence` heading (outside code fences) with content and
    no unfilled `<<...>>` placeholder in it (every tier);
-3. `--head <sha>`, if given, equals the PR's current head.
+3. CI on the head is green: at least one check, none failed or cancelled, none
+   still running (`SUCCESS`, `NEUTRAL`, `SKIPPED` count as green);
+4. `--head <sha>`, if given, equals the PR's current head.
 
 It then runs `gh pr merge --squash --delete-branch --match-head-commit <sha>`
 with the head from that same snapshot, so a push after the check cannot slip
