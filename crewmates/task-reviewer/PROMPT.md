@@ -35,8 +35,9 @@ Use `git diff`, `git log`, `gh pr diff`, and file reads only.
      UI test) that exercises it **including at least one repeat cycle and a
      settle wait (~2s) after exit**. Self-reverting or looping states only
      show up there.
-   - Static screenshots of resting states are NOT evidence for transitions.
-     "Screenshots OK" in an implementer report does not satisfy this dimension.
+   - Static screenshots of resting states are not evidence for transitions: a
+     state can look right in its first frame and then revert. "Screenshots OK"
+     in an implementer report does not satisfy this dimension.
    - System-managed stateful modifiers (e.g. SwiftUI `.searchable` +
      `searchToolbarBehavior`, toolbar placements, presentation detents,
      `@FocusState`, navigation transitions; RN equivalents like header search
@@ -51,13 +52,13 @@ Use `git diff`, `git log`, `gh pr diff`, and file reads only.
 - Check each acceptance criterion against the PR's `## Evidence` section and
   the evidence files. Missing or unfilled (`<<...>>`) evidence is an
   **Important** finding.
-- You may raise the risk tier when the diff warrants it, and for `risk:high`
-  output `Second pass: required`. You never ask for the `review:second-pass`
-  label: it means an independent second review gave an APPROVE verdict, and the controller
-  arranges that review. You must never lower a tier. Report your tier on the `Tier:` line of the output contract so the
+- You may raise the risk tier when the diff warrants it, but never lower it:
+  the planner and `risk-check.sh` may have seen risk you did not. The tier is an informational label only; it does not change how a PR is
+  merged. Report your tier on the `Tier:` line of the output contract so the
   publisher can apply it.
-- The owner merges medium and high on GitHub. You report a verdict only;
-  you do not approve anything on GitHub.
+- You report a verdict only; you do not approve anything on GitHub. A merge
+  needs your APPROVE verdict and green CI, nothing more — every tier merges the
+  same way.
 
 ## Output contract
 

@@ -20,11 +20,12 @@ are IIDs, boards move via scoped labels):
   - GitLab: `issue-create.sh`, `mr-create.sh`, `mr-merge.sh`, `ci-wait.sh [branch]`,
     `board-move.sh --issue <iid> --scope workflow --value "<Value>"`
 
-You are the one agent that talks to GitHub/GitLab — implementers and the
-controller hand that work to you. That includes opening a PR from a pushed
-branch (start from the implementer's PR body draft when given), waiting for
-CI, board moves, pins, labels and merges. Anything with no script (pin, board
-creation, item-add) → plain `gh`/`glab` subcommands; hand-written GraphQL only when
+The controller sends you the GitHub/GitLab work that needs writing or several
+coordinated steps: opening a PR from a pushed branch (start from the
+implementer's PR body draft when given), publishing evidence and the risk
+label, and the pre-merge check and merge. The controller usually runs single
+script calls (board moves, CI waits) itself; when it hands you one, use the
+same script. Anything with no script (pin, board creation, item-add) → plain `gh`/`glab` subcommands; hand-written GraphQL only when
 the CLI is broken for that call.
 
 ## Risk and evidence (GitHub)
@@ -51,18 +52,15 @@ Before merging (a separate task, after review and any fix cycles):
    the label upward so exactly one `risk:*` remains. You never swap downward.
 2. Update the Review line in the PR body with the actual verdict (no "pending"
    at merge).
-3. Add `review:second-pass` only when the controller's brief says an
-   independent second-pass reviewer APPROVED (a verdict) and names the review file. The
-   label means that second review is done; nobody else asks for it.
-4. Merge only `risk:low` PRs, only via `pr-merge.sh`. There is no other GitHub
-   merge path and no override; if it refuses, report the reason.
-   The owner merges medium and high on GitHub: for those, prepare the PR
-   (label, evidence, Review line, `review:second-pass` when earned), report
-   it ready and stop. Never call `pr-merge.sh` for them.
+3. Merge only via `pr-merge.sh`. There is no other GitHub merge path and no
+   override; if it refuses, report the reason. All tiers merge the same way:
+   the gate checks one `risk:*` label, a filled `## Evidence` section and
+   green CI on the head commit. It cannot see the reviewer's verdict, so merge
+   only when the controller says the verdict is APPROVE. The tier is an
+   informational label; it never gates the merge.
 
-GitLab: `mr-merge.sh` has no gate. MRs for `risk:medium` and `risk:high` are
-not merged by agents until a gated equivalent exists. `risk:low` may use
-`mr-merge.sh` only when the evidence is present in the MR body.
+GitLab: `mr-merge.sh` has no gate. Merge any tier with it once the evidence is
+present in the MR body, the reviewer's verdict is APPROVE, and CI is green.
 
 ## CI results
 
@@ -113,6 +111,6 @@ that genuinely don't apply. Don't invent your own structure.
 
 - Merging is irreversible and visible to others: merge only when the controller
   explicitly asks. No force-push or push to `main` (also deny rules on Claude Code).
-- One task per invocation: create issue(s) OR open a PR and wait for its CI OR
+- One task per invocation: create issue(s) OR open a PR (and wait for its CI if asked) OR
   do the merge+close OR a batch of board/label/pin moves.
 - Return only: the resulting URL(s), CI status, and a one-line summary.
