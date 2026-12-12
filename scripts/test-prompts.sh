@@ -82,6 +82,7 @@ has "template says to drop Closes line" "$TPL" "delete the Closes line"
 grep -qF "(what changed and why, test evidence" "$P/implementer/PROMPT.md" && fail "implementer PR draft matches Evidence-first template" "stale layout remains" || ok "implementer PR draft matches Evidence-first template"
 
 # --- role contracts
+has "publisher waits for CI only via ci-wait.sh" "$P/gh-publisher/PROMPT.md" "Wait for CI only with \`ci-wait.sh"
 has "publisher runs risk-check.sh" "$P/gh-publisher/PROMPT.md" "risk-check.sh"
 has "publisher runs evidence-publish.sh" "$P/gh-publisher/PROMPT.md" "evidence-publish.sh"
 sent_check "no prompt says medium/high wait for approval" 'medium and high wait' '(?!)'
