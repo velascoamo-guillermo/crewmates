@@ -134,31 +134,27 @@ Tests: `./scripts/ci/test-hooks.sh`.
 Every PR carries exactly one `risk:*` label and an `## Evidence` section
 (shape in `templates/pr-body.md`).
 
-| Tier | For | Merge | Evidence |
-|---|---|---|---|
-| `risk:low` | Docs, tests, internal tooling; easy to revert | Agent merges via `pr-merge.sh` once the gate passes | `## Evidence` filled in the PR body |
-| `risk:medium` | Everything else: ordinary features and bugfixes | Owner merges on GitHub (gate needs APPROVED) | Same, and the owner reads it |
-| `risk:high` | Auth, migrations, CI, infra, secrets, signing; data loss; payments; major dependency bumps; production projects | Owner merges on GitHub (gate needs APPROVED **and** the `review:second-pass` label) | Same |
+The `risk:*` label is **informational only** — it tags a PR for triage and
+history, and does not change how the PR is merged. Every tier is agent-merged
+the same way, once the gate passes.
 
-`pr-merge.sh` enforces the label, the `## Evidence` section, the review
-decision and the second-pass label (gate below). Policy that agents follow but
-the script does not check: a reviewer APPROVE and green CI before any merge,
-and that medium/high evidence matches what the reviewer saw.
+| Tier | For | Evidence |
+|---|---|---|
+| `risk:low` | Docs, tests, internal tooling; easy to revert | `## Evidence` filled in the PR body |
+| `risk:medium` | Everything else: ordinary features and bugfixes | Same |
+| `risk:high` | Auth, migrations, CI, infra, secrets, signing; data loss; payments; major dependency bumps; production projects | Same |
 
-Agents merge only `risk:low` PRs. The owner merges `risk:medium` and
-`risk:high` PRs on GitHub. The gate requires `reviewDecision` APPROVED for
-those tiers, and no approval can be recorded on owner-authored PRs, so in
-practice `pr-merge.sh` refuses them for agents. `reviewDecision` is only set
-when branch protection requires reviews, so APPROVED also depends on that rule.
+`pr-merge.sh` enforces exactly one `risk:*` label, a filled `## Evidence`
+section and green CI on the head commit (gate below). It checks CI itself
+because these repos have no branch protection, so GitHub alone would merge a
+red PR. Policy that agents follow but the script does not check: a reviewer
+APPROVE verdict before any merge. There is no owner-merge
+step and no `reviewDecision`/second-pass requirement — agents merge every tier.
 
 **Who sets the tier.** The planner sets it per task (when unsure, higher).
 The task-reviewer may raise it, never lower it. When opening a PR and again
 before merging, gh-publisher takes the highest of planned tier, reviewer tier
-and `risk-check.sh`, and swaps the label upward only.
-
-**`review:second-pass`** means an independent second review (not the
-task-reviewer) gave an APPROVE verdict on a `risk:high` PR. Only the
-controller arranges it; gh-publisher adds the label, nobody else asks for it.
+and `risk-check.sh`, and swaps the label upward only. It never gates the merge.
 
 **Path escalation.** `risk-check.sh` diffs `<base>...HEAD` (default
 `origin/main`, else `main`) against glob patterns and says `risk:high` on any
@@ -171,11 +167,11 @@ points at another file. Exit 2 on usage errors or a bad base ref / git failure /
 (exit 3, nothing merged, no override flag) unless:
 
 1. exactly one `risk:*` label is present, and it is low, medium or high;
-2. `risk:low`: the body has a `## Evidence` heading (outside code fences) with
-   content and no unfilled `<<...>>` placeholder in it;
-3. `risk:medium` / `risk:high`: `reviewDecision` is `APPROVED`;
-4. `risk:high`: the `review:second-pass` label is present;
-5. `--head <sha>`, if given, equals the PR's current head.
+2. the body has a `## Evidence` heading (outside code fences) with content and
+   no unfilled `<<...>>` placeholder in it (every tier);
+3. CI on the head is green: at least one check, none failed or cancelled, none
+   still running (`SUCCESS`, `NEUTRAL`, `SKIPPED` count as green);
+4. `--head <sha>`, if given, equals the PR's current head.
 
 It then runs `gh pr merge --squash --delete-branch --match-head-commit <sha>`
 with the head from that same snapshot, so a push after the check cannot slip
@@ -207,13 +203,11 @@ unchanged files pushes nothing.
    and `risk-check.sh` (which only ever raises to high). Re-checked at merge.
 4. `ci-wait.sh`. On red, the excerpt goes back to an implementer.
 5. `task-reviewer` reviews against spec and the Evidence section; findings
-   get a fix and re-review. `risk:high` also gets an independent second
-   review.
-6. Merge, per tier, when the controller asks: `risk:low` is merged by
-   `gh-publisher` via `pr-merge.sh` once the gate passes. `risk:medium` and
-   `risk:high` are merged by the owner on GitHub, never by an agent;
-   `risk:high` also needs `review:second-pass`. Tier is re-checked first and
-   only goes up.
+   get a fix and re-review.
+6. Merge when the controller asks, once the reviewer's verdict is APPROVE and
+   CI is green: `gh-publisher` merges every tier the same way via
+   `pr-merge.sh`. Tier is re-checked first and only goes up; it never gates
+   the merge.
 
 ## glab scripts (GitLab twins)
 

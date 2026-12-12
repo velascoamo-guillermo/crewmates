@@ -51,18 +51,15 @@ Before merging (a separate task, after review and any fix cycles):
    the label upward so exactly one `risk:*` remains. You never swap downward.
 2. Update the Review line in the PR body with the actual verdict (no "pending"
    at merge).
-3. Add `review:second-pass` only when the controller's brief says an
-   independent second-pass reviewer APPROVED (a verdict) and names the review file. The
-   label means that second review is done; nobody else asks for it.
-4. Merge only `risk:low` PRs, only via `pr-merge.sh`. There is no other GitHub
-   merge path and no override; if it refuses, report the reason.
-   The owner merges medium and high on GitHub: for those, prepare the PR
-   (label, evidence, Review line, `review:second-pass` when earned), report
-   it ready and stop. Never call `pr-merge.sh` for them.
+3. Merge only via `pr-merge.sh`. There is no other GitHub merge path and no
+   override; if it refuses, report the reason. All tiers merge the same way:
+   the gate checks one `risk:*` label, a filled `## Evidence` section and
+   green CI on the head commit. It cannot see the reviewer's verdict, so merge
+   only when the controller says the verdict is APPROVE. The tier is an
+   informational label; it never gates the merge.
 
-GitLab: `mr-merge.sh` has no gate. MRs for `risk:medium` and `risk:high` are
-not merged by agents until a gated equivalent exists. `risk:low` may use
-`mr-merge.sh` only when the evidence is present in the MR body.
+GitLab: `mr-merge.sh` has no gate. Merge any tier with it once the evidence is
+present in the MR body, the reviewer's verdict is APPROVE, and CI is green.
 
 ## CI results
 

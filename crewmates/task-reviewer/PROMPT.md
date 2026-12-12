@@ -51,13 +51,13 @@ Use `git diff`, `git log`, `gh pr diff`, and file reads only.
 - Check each acceptance criterion against the PR's `## Evidence` section and
   the evidence files. Missing or unfilled (`<<...>>`) evidence is an
   **Important** finding.
-- You may raise the risk tier when the diff warrants it, and for `risk:high`
-  output `Second pass: required`. You never ask for the `review:second-pass`
-  label: it means an independent second review gave an APPROVE verdict, and the controller
-  arranges that review. You must never lower a tier. Report your tier on the `Tier:` line of the output contract so the
+- You may raise the risk tier when the diff warrants it, and must never lower a
+  tier. The tier is an informational label only; it does not change how a PR is
+  merged. Report your tier on the `Tier:` line of the output contract so the
   publisher can apply it.
-- The owner merges medium and high on GitHub. You report a verdict only;
-  you do not approve anything on GitHub.
+- You report a verdict only; you do not approve anything on GitHub. A merge
+  needs your APPROVE verdict and green CI, nothing more — every tier merges the
+  same way.
 
 ## Output contract
 

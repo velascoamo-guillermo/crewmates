@@ -3,7 +3,7 @@
 #
 # Design: pr-merge.sh makes ONE `gh pr view <pr> --json ... --jq <expr>` call.
 # The fake gh on PATH holds fixture JSON (built from FX_LABELS newline-separated,
-# FX_DECISION, FX_BODY, FX_HEAD) and applies the REAL --jq expression with jq, so
+# FX_DECISION, FX_BODY, FX_HEAD, FX_CHECKS as a statusCheckRollup JSON array) and applies the REAL --jq expression with jq, so
 # a wrong expression fails the tests. `pr merge` and `issue close` are recorded
 # to files. gh is never run against GitHub. Needs jq.
 set -uo pipefail
@@ -20,8 +20,8 @@ if [[ "$1 $2" == "pr view" ]]; then
   [[ -n "${FX_FAIL:-}" ]] && { echo "gh: boom" >&2; exit 1; }
   expr=""
   while [[ $# -gt 0 ]]; do [[ "$1" == "--jq" ]] && expr="$2"; shift; done
-  json="$(jq -n --arg l "$FX_LABELS" --arg d "$FX_DECISION" --arg b "$FX_BODY" --arg h "$FX_HEAD" \
-    '{labels: ($l | split("\n") | map(select(. != "") | {name: .})), reviewDecision: $d, body: $b, headRefOid: $h}')"
+  json="$(jq -n --arg l "$FX_LABELS" --arg d "$FX_DECISION" --arg b "$FX_BODY" --arg h "$FX_HEAD" --argjson c "$FX_CHECKS" \
+    '{labels: ($l | split("\n") | map(select(. != "") | {name: .})), reviewDecision: $d, body: $b, headRefOid: $h, statusCheckRollup: $c}')"
   if [[ -n "$expr" ]]; then jq -r "$expr" <<<"$json"; else echo "$json"; fi
   exit 0
 fi
@@ -37,12 +37,16 @@ ok() { echo "ok   - $1"; }
 fail() { echo "FAIL - $1${2:+: $2}"; fails=$((fails + 1)); }
 eq() { [[ "$2" == "$3" ]] && ok "$1" || fail "$1" "expected [$3] got [$2]"; }
 
+# shellcheck disable=SC2089,SC2090 # JSON literal, quotes are meant literally
+GREEN='[{"__typename":"CheckRun","name":"ci","status":"COMPLETED","conclusion":"SUCCESS"},{"__typename":"StatusContext","context":"ext","state":"SUCCESS"}]'
 GOOD_BODY=$'Closes #1\n\n## Evidence\nRun the app, tap the button, see the toast.\n\n## Notes\nnone'
 reset() {
   rm -f "$GH_MERGE_LOG" "$GH_CLOSE_LOG" "$GH_VIEW_LOG"
   unset FX_FAIL
   FX_LABELS="risk:low"; FX_DECISION=""; FX_BODY="$GOOD_BODY"; FX_HEAD="abc123"
-  export FX_LABELS FX_DECISION FX_BODY FX_HEAD
+  FX_CHECKS="$GREEN"
+  # shellcheck disable=SC2090
+  export FX_LABELS FX_DECISION FX_BODY FX_HEAD FX_CHECKS
 }
 merged() { [[ -s "$GH_MERGE_LOG" ]] && echo yes || echo no; }
 refuses() { # name, reason-substring, args...
@@ -81,10 +85,17 @@ reset; FX_BODY=$'## Evidence\n   \n'; refuses "low with blank Evidence" "empty"
 reset; FX_BODY=$'## Evidence\n### Steps\n\n## Notes\nx'; refuses "subheading only Evidence" "empty"
 reset; FX_BODY=$'## Evidence\r\n\r\n## Notes\r\nx\r\n'; refuses "CRLF empty Evidence" "empty"
 reset; FX_BODY=$'## Evidence\r\n<<fill me>>\r\n'; refuses "CRLF placeholder" "placeholder"
-reset; FX_LABELS="risk:medium"; FX_DECISION="REVIEW_REQUIRED"; refuses "medium not approved" "APPROVED"
-reset; FX_LABELS="risk:medium"; FX_DECISION=""; refuses "medium no decision" "APPROVED"
-reset; FX_LABELS="risk:high"; FX_DECISION="CHANGES_REQUESTED"; refuses "high not approved" "APPROVED"
-reset; FX_LABELS="risk:high"; FX_DECISION="APPROVED"; refuses "high approved no second-pass" "second-pass"
+reset; FX_LABELS="risk:medium"; FX_BODY=$'Closes #1\n\n## Notes\nx'; refuses "medium without Evidence" "no '## Evidence' section"
+reset; FX_LABELS="risk:high"; FX_BODY=$'Closes #1\n\n## Notes\nx'; refuses "high without Evidence" "no '## Evidence' section"
+reset; FX_LABELS="risk:medium"; FX_BODY=$'## Evidence\n<<fill me>>'; refuses "medium with placeholder" "placeholder"
+# CI gate: main has no branch protection, so the script itself requires green checks.
+reset; FX_CHECKS='[]'; refuses "no CI checks" "no CI checks"
+reset; FX_CHECKS='[{"__typename":"CheckRun","name":"ci","status":"COMPLETED","conclusion":"FAILURE"}]'; refuses "red check" "CI is red"
+reset; FX_CHECKS='[{"__typename":"CheckRun","name":"a","status":"COMPLETED","conclusion":"SUCCESS"},{"__typename":"CheckRun","name":"b","status":"COMPLETED","conclusion":"CANCELLED"}]'; refuses "one cancelled check" "CI is red"
+reset; FX_CHECKS='[{"__typename":"StatusContext","context":"ext","state":"ERROR"}]'; refuses "red status context" "CI is red"
+reset; FX_CHECKS='[{"__typename":"CheckRun","name":"ci","status":"IN_PROGRESS","conclusion":""}]'; refuses "running check" "CI is not finished"
+reset; FX_CHECKS='[{"__typename":"StatusContext","context":"ext","state":"PENDING"}]'; refuses "pending status context" "CI is not finished"
+reset; FX_LABELS="risk:high"; FX_CHECKS='[{"__typename":"CheckRun","name":"ci","status":"COMPLETED","conclusion":"FAILURE"}]'; refuses "high with red check" "CI is red"
 reset; FX_HEAD="def456"; refuses "stale head" "stale" --head abc123
 reset; export FX_FAIL=1; refuses "gh view fails" "cannot read PR"
 
@@ -96,8 +107,12 @@ reset; FX_BODY=$'## Evidence\n```\n## not a heading\n<<in fence>>\n```\nok\n## N
 reset; FX_BODY=$'## Evidence\nuse `<<name>>` syntax'; passes "placeholder in code span"
 reset; FX_BODY=$'## Evidence\n<details><summary>log</summary>\nok\n</details><br>\n<img src="x.gif" width=300>'; passes "plain HTML"
 reset; FX_BODY=$'## Evidence\nsee <https://x.y/z>, Promise<void> ok, latency <200ms, a < b'; passes "autolink generics lt"
-reset; FX_LABELS="risk:medium"; FX_DECISION="APPROVED"; FX_BODY="no evidence needed"; passes "medium approved"
-reset; FX_LABELS=$'risk:high\nreview:second-pass'; FX_DECISION="APPROVED"; passes "high approved second-pass"
+reset; FX_LABELS="risk:medium"; passes "medium merges with evidence, no decision"
+reset; FX_LABELS="risk:medium"; FX_DECISION="REVIEW_REQUIRED"; passes "medium merges regardless of reviewDecision"
+reset; FX_LABELS="risk:high"; passes "high merges with evidence, no second-pass needed"
+reset; FX_LABELS="risk:high"; FX_BODY=$'## Evidence\n### Steps\nrun it\n## Notes'; passes "high subheading plus content"
+
+reset; FX_CHECKS='[{"__typename":"CheckRun","name":"a","status":"COMPLETED","conclusion":"SUCCESS"},{"__typename":"CheckRun","name":"b","status":"COMPLETED","conclusion":"SKIPPED"},{"__typename":"CheckRun","name":"c","status":"COMPLETED","conclusion":"NEUTRAL"}]'; passes "green with skipped and neutral"
 
 reset; passes "issue close" --issue 9
 eq "issue closed" "$(grep -c 'issue close 9' "$GH_CLOSE_LOG" 2>/dev/null)" "1"

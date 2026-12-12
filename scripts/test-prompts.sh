@@ -70,9 +70,8 @@ has "publisher re-runs risk-check before merge" "$P/gh-publisher/PROMPT.md" "Bef
 has "publisher swaps label upward only" "$P/gh-publisher/PROMPT.md" "never swap downward"
 has "publisher updates Review line before merge" "$P/gh-publisher/PROMPT.md" "Review line"
 has "publisher edits body after pr-create" "$P/gh-publisher/PROMPT.md" "after pr-create"
-has "second-pass label means approved review" "$P/gh-publisher/PROMPT.md" "second-pass reviewer APPROVED"
-has "reviewer does not request second-pass label" "$P/task-reviewer/PROMPT.md" "never ask for the"
-has "publisher scopes pr-merge to GitHub, GitLab not merged by agents" "$P/gh-publisher/PROMPT.md" "not merged by agents"
+has "publisher tier never gates merge" "$P/gh-publisher/PROMPT.md" "it never gates the merge"
+has "reviewer merge needs verdict + CI only" "$P/task-reviewer/PROMPT.md" "every tier merges the"
 has "planner defines low tier" "$P/planner/PROMPT.md" "internal tooling"
 has "planner high includes payments" "$P/planner/PROMPT.md" "payments"
 has "planner picks higher when unsure" "$P/planner/PROMPT.md" "pick the higher"
@@ -85,11 +84,9 @@ grep -qF "(what changed and why, test evidence" "$P/implementer/PROMPT.md" && fa
 # --- role contracts
 has "publisher runs risk-check.sh" "$P/gh-publisher/PROMPT.md" "risk-check.sh"
 has "publisher runs evidence-publish.sh" "$P/gh-publisher/PROMPT.md" "evidence-publish.sh"
-has "publisher says the owner merges medium and high" "$P/gh-publisher/PROMPT.md" "The owner merges"
 sent_check "no prompt says medium/high wait for approval" 'medium and high wait' '(?!)'
 has "publisher merges via pr-merge.sh" "$P/gh-publisher/PROMPT.md" "pr-merge.sh"
 has "reviewer has never-lower rule" "$P/task-reviewer/PROMPT.md" "never lower"
-has "reviewer requests second pass for high" "$P/task-reviewer/PROMPT.md" "review:second-pass"
 has "planner assigns risk tiers" "$P/planner/PROMPT.md" "risk:"
 has "implementer saves evidence files" "$P/implementer/PROMPT.md" "evidence files"
 has "ui-qa saves evidence files" "$P/ui-qa/PROMPT.md" "evidence files"
@@ -101,7 +98,7 @@ cat >"$T/bin/gh" <<'FAKE'
 if [[ "$1 $2" == "pr view" ]]; then
   expr=""
   while [[ $# -gt 0 ]]; do [[ "$1" == "--jq" ]] && expr="$2"; shift; done
-  json="$(jq -n --rawfile b "$FX_BODY_FILE" '{labels: [{name: "risk:low"}], reviewDecision: "", body: $b, headRefOid: "abc"}')"
+  json="$(jq -n --rawfile b "$FX_BODY_FILE" '{labels: [{name: "risk:low"}], reviewDecision: "", body: $b, headRefOid: "abc", statusCheckRollup: [{conclusion: "SUCCESS"}]}')"
   jq -r "$expr" <<<"$json"; exit 0
 fi
 if [[ "$1 $2" == "pr merge" ]]; then echo merged >>"$GH_MERGE_LOG"; exit 0; fi
