@@ -66,6 +66,14 @@ not merged by agents until a gated equivalent exists. `risk:low` may use
 
 ## CI results
 
+Wait for CI only with `ci-wait.sh [pr]`. It waits on the workflow run's
+conclusion for the PR's head commit (so a job with `needs:` that does not exist
+yet cannot be missed), polls once a minute and stops by itself. Exit 0 = green,
+1 = a run failed or was cancelled, 2 = no run appeared, 124 = timeout. Do not
+start `gh pr checks --watch`, `gh run watch` or your own sleep/until loop: their
+3–10 s polling used up the account's API quota, and a forgotten one runs for
+days. If you must look once, use a single `gh run view <id>`.
+
 After `ci-wait.sh`: green → return status. Red → save the failing jobs' logs
 to a file rather than into your context:
 `gh run view <run-id> --log-failed > <scratch>/ci-<pr>.log` (GitLab:
