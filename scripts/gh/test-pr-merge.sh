@@ -81,10 +81,9 @@ reset; FX_BODY=$'## Evidence\n   \n'; refuses "low with blank Evidence" "empty"
 reset; FX_BODY=$'## Evidence\n### Steps\n\n## Notes\nx'; refuses "subheading only Evidence" "empty"
 reset; FX_BODY=$'## Evidence\r\n\r\n## Notes\r\nx\r\n'; refuses "CRLF empty Evidence" "empty"
 reset; FX_BODY=$'## Evidence\r\n<<fill me>>\r\n'; refuses "CRLF placeholder" "placeholder"
-reset; FX_LABELS="risk:medium"; FX_DECISION="REVIEW_REQUIRED"; refuses "medium not approved" "APPROVED"
-reset; FX_LABELS="risk:medium"; FX_DECISION=""; refuses "medium no decision" "APPROVED"
-reset; FX_LABELS="risk:high"; FX_DECISION="CHANGES_REQUESTED"; refuses "high not approved" "APPROVED"
-reset; FX_LABELS="risk:high"; FX_DECISION="APPROVED"; refuses "high approved no second-pass" "second-pass"
+reset; FX_LABELS="risk:medium"; FX_BODY=$'Closes #1\n\n## Notes\nx'; refuses "medium without Evidence" "no '## Evidence' section"
+reset; FX_LABELS="risk:high"; FX_BODY=$'Closes #1\n\n## Notes\nx'; refuses "high without Evidence" "no '## Evidence' section"
+reset; FX_LABELS="risk:medium"; FX_BODY=$'## Evidence\n<<fill me>>'; refuses "medium with placeholder" "placeholder"
 reset; FX_HEAD="def456"; refuses "stale head" "stale" --head abc123
 reset; export FX_FAIL=1; refuses "gh view fails" "cannot read PR"
 
@@ -96,8 +95,10 @@ reset; FX_BODY=$'## Evidence\n```\n## not a heading\n<<in fence>>\n```\nok\n## N
 reset; FX_BODY=$'## Evidence\nuse `<<name>>` syntax'; passes "placeholder in code span"
 reset; FX_BODY=$'## Evidence\n<details><summary>log</summary>\nok\n</details><br>\n<img src="x.gif" width=300>'; passes "plain HTML"
 reset; FX_BODY=$'## Evidence\nsee <https://x.y/z>, Promise<void> ok, latency <200ms, a < b'; passes "autolink generics lt"
-reset; FX_LABELS="risk:medium"; FX_DECISION="APPROVED"; FX_BODY="no evidence needed"; passes "medium approved"
-reset; FX_LABELS=$'risk:high\nreview:second-pass'; FX_DECISION="APPROVED"; passes "high approved second-pass"
+reset; FX_LABELS="risk:medium"; passes "medium merges with evidence, no decision"
+reset; FX_LABELS="risk:medium"; FX_DECISION="REVIEW_REQUIRED"; passes "medium merges regardless of reviewDecision"
+reset; FX_LABELS="risk:high"; passes "high merges with evidence, no second-pass needed"
+reset; FX_LABELS="risk:high"; FX_BODY=$'## Evidence\n### Steps\nrun it\n## Notes'; passes "high subheading plus content"
 
 reset; passes "issue close" --issue 9
 eq "issue closed" "$(grep -c 'issue close 9' "$GH_CLOSE_LOG" 2>/dev/null)" "1"
