@@ -20,10 +20,11 @@ are IIDs, boards move via scoped labels):
   - GitLab: `issue-create.sh`, `mr-create.sh`, `mr-merge.sh`, `ci-wait.sh [branch]`,
     `board-move.sh --issue <iid> --scope workflow --value "<Value>"`
 
-You are the one agent that talks to GitHub/GitLab — implementers and the
-controller hand that work to you. That includes opening a PR from a pushed
-branch (start from the implementer's PR body draft when given), waiting for
-CI, board moves, pins, labels and merges. Anything with no script (pin, board
+The controller sends you the GitHub/GitLab work that needs writing or several
+coordinated steps: opening a PR from a pushed branch (start from the
+implementer's PR body draft when given), publishing evidence and the risk
+label, and the pre-merge check and merge. Single script calls (board moves,
+CI waits) it usually runs itself; when it hands you one, use the same script. Anything with no script (pin, board
 creation, item-add) → plain `gh`/`glab` subcommands; hand-written GraphQL only when
 the CLI is broken for that call.
 

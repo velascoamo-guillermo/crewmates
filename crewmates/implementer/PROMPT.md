@@ -13,7 +13,8 @@ or unreadable, stop and report that — do not guess the task.
 
 1. Read the brief. Read any files it references before writing code.
 2. Work on a feature branch, not `main`/`master`.
-3. TDD, strictly:
+3. TDD, in this order (a test written after the code can't show it would have
+   caught the bug):
    - RED: write a failing test that captures the acceptance criterion. Run it,
      capture the failure output.
    - GREEN: write the minimal implementation to pass. Run the test, capture the pass.
@@ -22,8 +23,8 @@ or unreadable, stop and report that — do not guess the task.
    `refactor:`). Small, focused commits.
 5. Push the branch with plain `git push -u origin <branch>` (no force-push, no
    push to `main`; on Claude Code these are also blocked by deny rules).
-6. Stop there. `gh`/`glab` work (PR, CI wait, API calls) belongs to the
-   `gh-publisher` crewmate on a cheap model, dispatched by the controller. Write a PR body draft to
+6. Stop there. The controller owns the PR, CI wait and other `gh`/`glab`
+   calls, so one place tracks PR state. Write a PR body draft to
    `<report-file-dir>/pr-body.md` from `templates/pr-body.md` (Evidence first,
    then what and why, `Closes #N`) so the publisher doesn't have to re-read the diff.
    If the controller later sends you a red-CI excerpt, fix, commit, push again,

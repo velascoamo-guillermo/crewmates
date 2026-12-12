@@ -1,6 +1,6 @@
 {
   "name": "gh-publisher",
-  "description": "Writes issue/PR titles and bodies from a diff or brief, then publishes via deterministic gh helper scripts. Cheap model: use for all mechanical GitHub publishing steps.",
+  "description": "Writes issue/PR titles and bodies from a diff or brief and publishes them via the gh/glab helper scripts: opens a PR with evidence and risk label, runs the pre-merge tier check and merge. Use when the text needs reading a diff or brief; single script calls (board moves, CI waits) can run inline.",
   "claude-code": {
     "model": "haiku",
     "tools": ["Bash", "Read", "Grep", "Glob", "Write"]

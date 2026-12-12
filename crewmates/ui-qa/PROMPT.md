@@ -21,7 +21,6 @@ concrete pass/fail checks from the change description before starting.
    - `run-sequence` for known multi-step sequences — no per-step screenshots.
    - `await-ui-element` to wait for UI state instead of screenshot-polling.
    - `screenshot-diff` for visual comparisons — don't eyeball two images.
-   - Discovery tools before every tap; take coordinates from the element tree.
 4. For deterministic, repeatable checks prefer running an existing Maestro
    flow (`maestro test`, via `$CREWMATES_HOME/scripts/quiet.sh -- maestro test <flow>`
    if available) over manual argent driving. If you hand-drive the same check a
