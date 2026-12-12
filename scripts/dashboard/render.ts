@@ -41,6 +41,13 @@ export interface Recommendations {
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
+/** GitHub owner for building issue/PR links. All watched repos live under this account. */
+const OWNER = "velascoamo-guillermo";
+const prUrl = (repo: string, n: number): string => `https://github.com/${OWNER}/${encodeURIComponent(repo)}/pull/${n}`;
+/** blocked-issue decisions point at an issue; changes-requested / awaiting-merge point at a PR. */
+const decisionUrl = (kind: string, repo: string, ref: number): string =>
+  `https://github.com/${OWNER}/${encodeURIComponent(repo)}/${kind === "blocked-issue" ? "issues" : "pull"}/${ref}`;
+
 const CSS = `
 :root{--bg:#fff;--fg:#1c1c1e;--muted:#6b6b70;--card:#f5f5f7;--line:#dcdce0;--accent:#0a64d6;
 --blocker:#c62828;--impl:#b45309;--ready:#1b7f3b;--you:#6d28d9;--ci:#6b6b70}
@@ -56,6 +63,9 @@ h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:2rem;border-bottom:1px solid 
 .card{background:var(--card);border-radius:8px;padding:10px 14px;margin:10px 0}.card h3{margin:0 0 4px;font-size:1rem}
 .option{margin:2px 0}.option.preferred{font-weight:700;color:var(--accent)}.why{font-style:italic}
 .clear{background:var(--card);padding:12px;border-radius:8px}
+a.lnk{color:var(--accent);text-decoration:none}a.lnk:hover{text-decoration:underline}
+.card h3 a.lnk{color:inherit}.card h3 a.lnk:hover{color:var(--accent)}
+.gh{font-size:.8rem;color:var(--muted);text-decoration:none;white-space:nowrap}.gh:hover{color:var(--accent);text-decoration:underline}
 `;
 
 const FLAG_LABEL: Record<Bucket, string> = {
@@ -72,7 +82,8 @@ function renderRepo(r: DashboardRepo): string {
   if (r.decisionsError) notes.push(`<div class="note">${esc(r.repo)}: decisions data unavailable (${esc(r.decisionsError)})</div>`);
   const rows = r.prs.map(
     (p) =>
-      `<div class="row"><span class="repo">${esc(r.repo)}</span><span>#${p.number} ${esc(p.title)}${p.isDraft ? ' <span class="muted">(draft)</span>' : ""}</span>` +
+      `<div class="row"><span class="repo">${esc(r.repo)}</span>` +
+      `<span><a class="lnk" href="${prUrl(r.repo, p.number)}" target="_blank" rel="noopener">#${p.number} ${esc(p.title)}</a>${p.isDraft ? ' <span class="muted">(draft)</span>' : ""}</span>` +
       `<span class="flag" data-bucket="${esc(p.bucket)}">${esc(FLAG_LABEL[p.bucket] ?? p.bucket)}</span></div>`,
   );
   return notes.join("") + rows.join("");
@@ -91,7 +102,10 @@ function renderDecision(d: DashboardDecision, recs: Recommendations | null): str
       .join("");
     recHtml = `<ul>${opts}</ul><div class="why">${esc(rec.why)}</div>`;
   }
-  return `<div class="card"><h3>${esc(d.repo)}#${d.ref} ${esc(d.title)}</h3><div class="muted">${esc(d.kind)}</div><p>${esc(d.context)}</p>${recHtml}</div>`;
+  const url = decisionUrl(d.kind, d.repo, d.ref);
+  return `<div class="card"><h3><a class="lnk" href="${url}" target="_blank" rel="noopener">${esc(d.repo)}#${d.ref} ${esc(d.title)}</a></h3>` +
+    `<div class="muted">${esc(d.kind)} · <a class="gh" href="${url}" target="_blank" rel="noopener">open on GitHub ↗</a></div>` +
+    `<p>${esc(d.context)}</p>${recHtml}</div>`;
 }
 
 export interface RenderOptions {

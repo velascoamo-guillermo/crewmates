@@ -65,4 +65,32 @@ describe("renderDashboard", () => {
     expect(frag).toContain("Add widget");
     expect(renderDashboard(data, null)).toMatch(/<!doctype html>/i);
   });
+
+  test("(g) PR rows and decision cards link to GitHub (issues for blocked-issue, pull otherwise)", () => {
+    const html = renderDashboard(
+      {
+        ...base,
+        repos: [{ repo: "shipyard", prs: [{ number: 42, title: "Add widget", isDraft: false, bucket: "ready to merge" }] }],
+        decisions: [
+          { kind: "blocked-issue", repo: "Home", ref: 7, title: "Pick DB", context: "needs call" },
+          { kind: "awaiting-merge", repo: "noctiluca", ref: 9, title: "Ship it", context: "waiting" },
+        ],
+      },
+      null,
+    );
+    expect(html).toContain('href="https://github.com/velascoamo-guillermo/shipyard/pull/42"');
+    expect(html).toContain('href="https://github.com/velascoamo-guillermo/Home/issues/7"');
+    expect(html).toContain('href="https://github.com/velascoamo-guillermo/noctiluca/pull/9"');
+    expect(html).not.toContain("/Home/pull/7");
+    expect(html).toContain('rel="noopener"');
+  });
+
+  test("(h) repo names are URL-encoded in links", () => {
+    const html = renderDashboard(
+      { ...base, repos: [{ repo: 'x"y', prs: [{ number: 1, title: "t", isDraft: false, bucket: "ready to merge" }] }] },
+      null,
+    );
+    expect(html).toContain("/x%22y/pull/1");
+    expect(html).not.toContain('/x"y/');
+  });
 });
