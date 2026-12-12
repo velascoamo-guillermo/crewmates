@@ -12,6 +12,12 @@ loop. One source of truth, thin adapters per tool (Claude Code, opencode, ...).
    role, workflow, and output contract — model-agnostic, tool-agnostic. Model
    choice and tool restrictions live in `meta.json` per harness and get baked
    into generated adapters.
+3. **Delegate by context, not by org chart.** A crewmate exists because a part
+   of the work needs its own fresh context (one ticket, a screenshot-heavy QA
+   loop) or an independent check (review of a finished PR), not to mirror a
+   team role. Delegation is the controller's call, never mandatory: a single
+   script call runs inline. See
+   [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/).
 
 ## Layout
 
@@ -29,7 +35,7 @@ scripts/generate-adapters.ts # emits per-harness agent files
 | `planner` | opus, read-only | Spec → file-level plan, per-task TDD strategy, dependency order |
 | `implementer` | sonnet | One ticket from a brief file, strict TDD, commit + push. Never talks to gh/glab |
 | `task-reviewer` | opus, read-only | Adversarial spec + quality review, file:line evidence |
-| `gh-publisher` | haiku | The only agent that talks to GitHub/GitLab: issues, PRs/MRs (from the implementer's body draft), CI waits + failure excerpts, boards, merges |
+| `gh-publisher` | haiku | GitHub/GitLab writing + multi-step publishing: issues, PRs/MRs (from the implementer's body draft), evidence + risk label, pre-merge check + merge. Single script calls (board moves, CI waits) run inline |
 | `ui-qa` | sonnet | Argent UI verification loops; screenshots stay in its context, returns <20-line verdicts |
 
 ## Setup on a new machine
@@ -201,7 +207,7 @@ unchanged files pushes nothing.
    (`evidence-publish.sh`), pastes it into `## Evidence`, and applies the
    risk label: the highest of the planned tier, the reviewer's `Tier:` line
    and `risk-check.sh` (which only ever raises to high). Re-checked at merge.
-4. `ci-wait.sh`. On red, the excerpt goes back to an implementer.
+4. The controller runs `ci-wait.sh` in the background. On red, the excerpt goes back to an implementer.
 5. `task-reviewer` reviews against spec and the Evidence section; findings
    get a fix and re-review.
 6. Merge when the controller asks, once the reviewer's verdict is APPROVE and
