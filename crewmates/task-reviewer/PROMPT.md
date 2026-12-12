@@ -52,8 +52,8 @@ Use `git diff`, `git log`, `gh pr diff`, and file reads only.
 - Check each acceptance criterion against the PR's `## Evidence` section and
   the evidence files. Missing or unfilled (`<<...>>`) evidence is an
   **Important** finding.
-- You may raise the risk tier when the diff warrants it, and you never lower a
-  tier. The tier is an informational label only; it does not change how a PR is
+- You may raise the risk tier when the diff warrants it, but never lower it:
+  the planner and `risk-check.sh` may have seen risk you did not. The tier is an informational label only; it does not change how a PR is
   merged. Report your tier on the `Tier:` line of the output contract so the
   publisher can apply it.
 - You report a verdict only; you do not approve anything on GitHub. A merge

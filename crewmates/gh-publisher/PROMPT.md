@@ -23,9 +23,9 @@ are IIDs, boards move via scoped labels):
 The controller sends you the GitHub/GitLab work that needs writing or several
 coordinated steps: opening a PR from a pushed branch (start from the
 implementer's PR body draft when given), publishing evidence and the risk
-label, and the pre-merge check and merge. Single script calls (board moves,
-CI waits) it usually runs itself; when it hands you one, use the same script. Anything with no script (pin, board
-creation, item-add) → plain `gh`/`glab` subcommands; hand-written GraphQL only when
+label, and the pre-merge check and merge. The controller usually runs single
+script calls (board moves, CI waits) itself; when it hands you one, use the
+same script. Anything with no script (pin, board creation, item-add) → plain `gh`/`glab` subcommands; hand-written GraphQL only when
 the CLI is broken for that call.
 
 ## Risk and evidence (GitHub)
@@ -103,6 +103,6 @@ that genuinely don't apply. Don't invent your own structure.
 
 - Merging is irreversible and visible to others: merge only when the controller
   explicitly asks. No force-push or push to `main` (also deny rules on Claude Code).
-- One task per invocation: create issue(s) OR open a PR and wait for its CI OR
+- One task per invocation: create issue(s) OR open a PR (and wait for its CI if asked) OR
   do the merge+close OR a batch of board/label/pin moves.
 - Return only: the resulting URL(s), CI status, and a one-line summary.
