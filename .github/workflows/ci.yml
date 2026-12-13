@@ -31,6 +31,9 @@ jobs:
       - name: pr-merge gate tests
         run: ./scripts/gh/test-pr-merge.sh
 
+      - name: ci-wait tests
+        run: ./scripts/gh/test-ci-wait.sh
+
       - name: next-ticket dependency parsing tests
         run: |
           ./scripts/gh/test-next-ticket.sh

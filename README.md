@@ -113,7 +113,7 @@ branch must never be the code they execute. Update it with
 | `ensure-labels.sh [--repo o/r]` | Idempotently create workflow labels (`ticket`, `blocked`, `risk:low`, `risk:medium`, `risk:high`, `review:second-pass`, `spec`). Run once per repo |
 | `issue-create.sh --title --body-file [--label] [--assignee @me]` | Create issue, print URL. Blockers: `--label blocked --assignee @me` |
 | `pr-create.sh --title --body-file [--base] [--draft]` | Push branch (never main, never force), open PR |
-| `ci-wait.sh [pr]` | Block until checks finish; exit 0 = green |
+| `ci-wait.sh [pr]` | Block until every workflow run on the PR head finishes (latest run per workflow; follows the head if a newer push cancels the runs), polling once a minute; exit 0 green, 1 failed/cancelled, 2 no run appeared, 3 PR unreadable, 124 timeout |
 | `pr-merge.sh <pr> [--issue N] [--repo o/r] [--head <sha>]` | Squash-merge, delete branch, close issue; refuses unless the risk gate passes (see below); `--head` refuses if the PR moved past that commit |
 | `risk-check.sh [--base <ref>] [--config <file>]` | From touched paths alone: prints `risk:high` plus one line per matching path and glob, or `no-escalation` |
 | `evidence-publish.sh [--remote <name>] [--gif] <pr> <file>...` | Publish evidence files to the `evidence` branch, print markdown to paste into the PR |
