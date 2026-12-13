@@ -55,8 +55,9 @@ while :; do
   case "$state" in
     green) echo "ci-wait: all runs green on $sha"; exit 0 ;;
     red\ *)
-      now="$(head_sha)" || now=""
-      if [[ -n $now && $now != "$sha" ]]; then
+      now="$(head_sha)" && [[ -n $now ]] || {
+        echo "ci-wait: runs on $sha ended red (${state#red }) but the PR head could not be re-read; not a CI verdict" >&2; exit 3; }
+      if [[ $now != "$sha" ]]; then
         echo "ci-wait: head moved from $sha to $now (runs superseded); waiting on $now" >&2
         sha=$now seen=$SECONDS
       else

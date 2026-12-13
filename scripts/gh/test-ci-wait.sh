@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Offline tests for ci-wait.sh. Run: ./scripts/gh/test-ci-wait.sh
 #
-# Design: ci-wait.sh resolves the PR head SHA with one `gh pr view`, then polls
+# Design: ci-wait.sh resolves the PR head SHA with `gh pr view` (again when runs
+# end red, to see whether a newer push cancelled them), then polls
 # `gh run list --commit <sha> --json ... --jq <expr>` until every workflow run
 # for that SHA is completed. The fake gh serves one fixture per poll from
 # $FX_DIR/poll-N.json (the last one repeats) and applies the REAL --jq
@@ -21,7 +22,8 @@ if [[ "$1 $2" == "pr view" ]]; then
   # FX_HEADS: space-separated heads served one per `pr view` call (last repeats)
   if [[ -n "${FX_HEADS:-}" ]]; then
     read -r -a hs <<<"$FX_HEADS"; v=$(($(cat "$FX_DIR/views" 2>/dev/null || echo 0) + 1)); echo "$v" >"$FX_DIR/views"
-    ((v > ${#hs[@]})) && v=${#hs[@]}; echo "${hs[v - 1]}"; exit 0
+    ((v > ${#hs[@]})) && v=${#hs[@]}; [[ "${hs[v - 1]}" == FAIL ]] && { echo "gh: HTTP 403 rate limit" >&2; exit 1; }
+    echo "${hs[v - 1]}"; exit 0
   fi
   echo "$FX_HEAD"; exit 0
 fi
@@ -83,6 +85,10 @@ polls "[$(run 5 completed failure CI),$(run 9 completed success CI),$(run 6 comp
 eq "older failed run of the same workflow is superseded" "$rc" 0
 polls "[$(run 9 completed failure CI),$(run 5 completed success CI)]"; call 42
 eq "latest run of a workflow failing is red" "$rc" 1
+# Every workflow counts, not just the newest run overall.
+polls "[$(run 1 completed failure Lint),$(run 2 completed success CI)]"; call 42
+eq "an older run of another workflow failing is red" "$rc" 1
+has "names the other workflow's failed run" "$out" "runs on abc123: 1"
 
 # A run cancelled because a newer commit was pushed is not a failure: ci-wait
 # follows the PR to its new head and waits there.
@@ -93,6 +99,9 @@ has "says the head moved" "$out" "new2"
 polls "[]"; echo "[$(run 1 completed cancelled)]" >"$FX_DIR/sha-old1.json"
 FX_HEADS="old1 old1"; export FX_HEADS; call 42
 eq "cancelled with unchanged head is red" "$rc" 1
+polls "[]"; echo "[$(run 1 completed cancelled)]" >"$FX_DIR/sha-old1.json"
+FX_HEADS="old1 FAIL"; export FX_HEADS; call 42
+eq "head unreadable while runs are red: exit 3, not red" "$rc" 3
 
 polls "[$(run 1 completed success)]"; FX_VIEW_FAIL=1 call 42
 eq "unreadable PR exits 3, not the red code" "$rc" 3
@@ -100,14 +109,14 @@ eq "unreadable PR exits 3, not the red code" "$rc" 3
 polls "[$(run 1 in_progress '')]" "[$(run 1 completed success)]"; unset CI_WAIT_INTERVAL; call 42; export CI_WAIT_INTERVAL=0
 eq "default poll interval is 60 s" "$(head -1 "$SLEEP_LOG" 2>/dev/null)" "60"
 
-polls "[$(run 1 completed success),$(run 2 completed cancelled)]"; call 42
+polls "[$(run 1 completed success),$(run 2 completed cancelled Lint)]"; call 42
 [[ $rc -ne 0 ]] && ok "cancelled run is not green" || fail "cancelled run is not green" "rc=$rc"
 
-polls "[$(run 1 completed success),$(run 2 queued '')]" "[$(run 1 completed success),$(run 2 completed success)]"; call 42
+polls "[$(run 1 completed success),$(run 2 queued '' Lint)]" "[$(run 1 completed success),$(run 2 completed success Lint)]"; call 42
 eq "waits for every run of the sha" "$rc" 0
 eq "second run polled to completion" "$calls" 2
 
-polls "[$(run 1 completed success),$(run 2 completed skipped)]"; call 42
+polls "[$(run 1 completed success),$(run 2 completed skipped Lint)]"; call 42
 eq "skipped run counts as green" "$rc" 0
 
 polls "[]" "[]" "[$(run 1 completed success)]"; call 42
