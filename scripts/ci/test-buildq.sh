@@ -7,6 +7,7 @@ set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BQ="$ROOT/scripts/buildq.sh"
+export BUILDQ_POLL=1   # the 30 s default would make every waiting test slow
 fail=0
 TMP="$(mktemp -d)"
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$TMP"' EXIT
@@ -46,7 +47,7 @@ eval "\"$BQ\" -- $(job a 1)" & eval "\"$BQ\" -- $(job b 1)" & eval "\"$BQ\" -- $
 # 4. light jobs share BUILDQ_LIGHT_SLOTS slots (2): at most 2 at once, and they do overlap
 fresh light
 export BUILDQ_LIGHT_SLOTS=2
-for id in a b c d; do eval "\"$BQ\" --light -- $(job $id 1)" & done; wait
+for id in a b c d; do eval "\"$BQ\" --light -- $(job $id 4)" & done; wait   # longer than a pause at the gate
 unset BUILDQ_LIGHT_SLOTS
 [[ $(max_parallel) == 2 && $(grep -c end "$LOG") == 4 ]] && ok "light jobs run 2 at a time" || bad light "max=$(max_parallel) log=$(tr '\n' ' ' <"$LOG")"
 
@@ -114,5 +115,13 @@ fresh usage
 "$BQ" >/dev/null 2>&1; c1=$?
 "$BQ" --bogus -- true >/dev/null 2>&1; c2=$?
 [[ $c1 == 64 && $c2 == 64 ]] && ok "usage errors exit 64" || bad usage "noargs=$c1 bogus=$c2"
+
+# 13. waiting is idle: the waiter sleeps between lock checks instead of spinning on a core
+fresh idle
+eval "\"$BQ\" -- $(job holder 5)" & wait_for "$LOG" "start holder"
+/usr/bin/time -p -o "$TMP/idle/time" "$BQ" -- true 2>/dev/null
+wait
+read -r real cpu < <(LC_ALL=C awk '/^real/{r=$2} /^(user|sys)/{t+=$2} END{printf "%d %d\n", r*1000, t*1000}' "$TMP/idle/time")
+((real > 2000 && cpu < 1000)) && ok "a waiting job is idle ($cpu ms CPU in $real ms)" || bad idle "used $cpu ms CPU in $real ms"
 
 [[ $fail == 0 ]] && echo "ALL PASS" || { echo "SOME FAILED"; exit 1; }
