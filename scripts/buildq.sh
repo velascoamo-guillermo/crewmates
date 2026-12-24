@@ -15,7 +15,8 @@
 # does not inherit the lock fds, so daemons it leaves behind can't pin the queue.
 #
 # Env: BUILDQ_DIR (default ~/.local/state/buildq), BUILDQ_LIGHT_SLOTS (2),
-#      BUILDQ_TIMEOUT (2700 s total wait), BUILDQ_HELD (set inside a held job;
+#      BUILDQ_TIMEOUT (2700 s total wait), BUILDQ_POLL (longest pause between
+#      lock checks while waiting, 30 s), BUILDQ_HELD (set inside a held job;
 #      a nested buildq then runs its command straight through).
 # Exit: the command's own status; 75 = queue timeout (command never ran); 64 = usage.
 set -uo pipefail
@@ -23,6 +24,8 @@ set -uo pipefail
 DIR="${BUILDQ_DIR:-$HOME/.local/state/buildq}"
 SLOTS="${BUILDQ_LIGHT_SLOTS:-2}"
 TIMEOUT="${BUILDQ_TIMEOUT:-2700}"
+POLL="${BUILDQ_POLL:-30}"
+[[ $POLL =~ ^[1-9][0-9]*$ ]] || POLL=30
 
 usage() {
   sed -n '4,5p' "$0" | sed 's/^# *//' >&2
@@ -98,8 +101,16 @@ take() {
     record waiting "$cmd_str"
     echo "buildq: waiting for the $weight lock; held by: $(holders_brief)" >&2
   fi
-  local left=$((deadline - SECONDS))
-  ((left > 0)) && lockf -s -t "$left" "$1" 2>/dev/null && return 0
+  # Not `lockf -t <left>`: on an fd it retries without pause and burns a whole core.
+  # sleep must not inherit the gate, or it would outlive a killed buildq holding it.
+  # Pauses grow 1, 2, 4... up to POLL: a light job holds the gate only for a moment.
+  local left nap=1
+  while ((left = deadline - SECONDS, left > 0)); do
+    ((nap = nap < POLL ? nap : POLL))
+    sleep "$((left < nap ? left : nap))" 8>&-
+    lockf -s -t 0 "$1" 2>/dev/null && return 0
+    ((nap *= 2))
+  done
   timeout_out
 }
 
