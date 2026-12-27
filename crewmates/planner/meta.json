@@ -7,7 +7,7 @@
   },
   "opencode": {
     "mode": "subagent",
-    "model": "anthropic/claude-opus-5",
+    "model": "anthropic/claude-opus-5-6",
     "tools": {
       "write": false,
       "edit": false
